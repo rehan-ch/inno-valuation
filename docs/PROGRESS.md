@@ -2,7 +2,7 @@
 
 ## Phase and branch
 - Phases 0 to 3 are merged to `main` (Phase 2 through PRs 1 and 2, the readiness flow through PR 3, the AI foundation through PR 4, the repository cleanup through PR 5, the whole-codebase review fixes through PR 6, the design refresh through PR 7).
-- Work happens on short-lived branches merged through pull requests; the pre-push hook refuses a direct push to `main`. The code is mirrored into Haroon's repository, which starts from one fresh commit; this repository keeps the full history. Personal files (`.claude/`, `CLAUDE.md`, agent notes) are excluded per clone by `bin/setup`; working material (`planning/`, `ask-amy/`, `reference/`, `files3/`, client documents) is in `.gitignore`.
+- Work happens on short-lived branches merged through pull requests; the pre-push hook refuses a direct push to `main`. The code is mirrored into Haroon's repository, which starts from one fresh commit; this repository keeps the full history. The bridge (`.github/workflows/sync-haroon.yml`, logic in `.github/sync-haroon/sync.py`, neither copied to him) keeps the two in step: on every push to `main` and hourly it copies our `main` without the personal paths onto his `main` as one commit by Haroon; when his `main` has something new it opens a pull request here (`sync/from-haroon`) with his changes as one commit by him, and copies nothing to him until that is merged with a merge commit. Personal files (`.claude/`, `CLAUDE.md`, agent notes) are excluded per clone by `bin/setup`; working material (`planning/`, `ask-amy/`, `reference/`, `files3/`, client documents) is in `.gitignore`.
 
 ## In progress
 Phase 7, PDF reports (branch `phase-7-reports`, on top of `phase-6-advice`; built and reviewed, waiting for its pull request)
