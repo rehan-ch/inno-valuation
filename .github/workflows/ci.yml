@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by hand, or by a workflow for a pull request it opened (those start no run).
+  workflow_dispatch:
 
 permissions:
   contents: read
