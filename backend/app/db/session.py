@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.settings import get_settings
 
 engine = create_engine(
-    get_settings().database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5}
+    get_settings().database_url,
+    pool_pre_ping=True,
+    connect_args={"connect_timeout": 5},
+    # A database error is printed without the statement's parameters: they can be an
+    # idea's text or a team's answers, and errors end up in the logs (app.core.log_privacy).
+    hide_parameters=True,
 )
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
