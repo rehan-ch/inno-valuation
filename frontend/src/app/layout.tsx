@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 const body = IBM_Plex_Sans({
@@ -18,7 +19,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Every page is rendered per request, never ahead of time: the content policy set in
+  // src/proxy.ts carries a nonce that Next.js must put on the scripts of this very
+  // response. A page built ahead would hold scripts without one, and none would run.
+  await connection();
   return (
     <html lang="en" className={`${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
