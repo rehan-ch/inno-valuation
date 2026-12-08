@@ -86,8 +86,22 @@ class AiClient(Protocol):
     def complete(self, request: AiRequest) -> AiReply: ...
 
 
+# The SDK logs whole requests, prompts included, at DEBUG (and switches that on itself when
+# ANTHROPIC_LOG=debug is set). Prompts hold the client's ideas, so its loggers never go
+# below WARNING here, whatever the process's log level is.
+SDK_LOGGERS: Final = ("anthropic", "httpx", "httpcore")
+
+
+def quiet_sdk_logging() -> None:
+    for name in SDK_LOGGERS:
+        sdk_logger = logging.getLogger(name)
+        if sdk_logger.getEffectiveLevel() < logging.WARNING:
+            sdk_logger.setLevel(logging.WARNING)
+
+
 @cache
 def _sdk_client(api_key: str) -> anthropic.Anthropic:
+    quiet_sdk_logging()
     # One client per process, so connections are reused between calls.
     return anthropic.Anthropic(api_key=api_key, max_retries=SDK_MAX_RETRIES)
 

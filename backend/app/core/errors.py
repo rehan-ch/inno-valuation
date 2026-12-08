@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.log_privacy import carries_data, log_exception
 from app.scoring.errors import ScoringError
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,11 @@ async def scoring_error_handler(request: Request, exc: Exception) -> JSONRespons
     )
 
 
+class ResponseBrokenError(RuntimeError):
+    """Stands in for an error raised after a response began, whose own message would
+    quote client data. Its text is the original error's type."""
+
+
 class UnhandledErrorMiddleware:
     """Turn any unhandled exception into the 500 envelope.
 
@@ -139,11 +145,23 @@ class UnhandledErrorMiddleware:
 
         try:
             await self.app(scope, receive, send_wrapper)
-        except Exception:
+        except Exception as error:
             if response_started:
-                # Too late to send an envelope; let the server close the connection.
-                raise
-            logger.exception("Unhandled error on %s %s", scope["method"], scope["path"])
+                # Too late to send an envelope; let the server close the connection. The
+                # server logs what it is handed, message included, so an error that
+                # quotes data is logged here without it and a plain one is handed on.
+                if not carries_data(error):
+                    raise
+                log_exception(
+                    logger,
+                    "Error after the response began on %s %s",
+                    scope["method"],
+                    scope["path"],
+                )
+                raise ResponseBrokenError(type(error).__name__) from None
+            # Not logger.exception: a database or validation error quotes the data it
+            # failed on, and that data must not reach the logs.
+            log_exception(logger, "Unhandled error on %s %s", scope["method"], scope["path"])
             response = JSONResponse(
                 status_code=500,
                 content=error_body("internal_error", "Something went wrong."),
