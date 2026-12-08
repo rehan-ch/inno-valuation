@@ -396,6 +396,8 @@ SKIPPED = {
     "dev/seed_demo.py",
     # The helper the others call: it passes their message and arguments on.
     "core/log_privacy.py",
+    # A command-line tool run while the image is built: it prints what it checked.
+    "selfcheck.py",
 }
 
 
