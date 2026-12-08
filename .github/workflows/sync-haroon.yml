@@ -1,0 +1,141 @@
+# Keeps Haroon's repository (haroonkhandev/InnoValuation) and this one in step.
+# How it decides: .github/sync-haroon/sync.py. Neither file is copied to his repository.
+#
+# - Our main moved on and his main holds nothing new: our main, without the personal
+#   paths, goes onto his main as one commit authored by Haroon Khan.
+# - His main has something new: a pull request here brings it in as one commit by him,
+#   and nothing goes to his main until that pull request is merged.
+#
+# Needs the secret HAROON_DEPLOY_KEY: the private half of a deploy key with write access
+# on his repository. Pull requests need "Allow GitHub Actions to create and approve pull
+# requests" in Settings > Actions > General.
+name: Sync with Haroon's repository
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only say what would happen
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # push and delete the sync branch here
+  pull-requests: write # open the pull request with Haroon's changes
+  actions: write # start CI on that branch (a pull request opened by Actions starts none)
+
+concurrency:
+  group: sync-haroon
+  cancel-in-progress: false
+
+env:
+  HAROON_REPO: haroonkhandev/InnoValuation
+  SYNC_BRANCH: sync/from-haroon
+
+jobs:
+  sync:
+    if: github.repository == 'rehan-ch/inno-valuation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch Haroon's main
+        # His repository is public. The empty header drops this repository's token, which
+        # is meant for this repository only.
+        run: |
+          git -c http.https://github.com/.extraheader= fetch --no-tags \
+            "https://github.com/$HAROON_REPO.git" +refs/heads/main:refs/remotes/haroon/main
+
+      - name: Plan
+        id: plan
+        run: |
+          branch=()
+          if git rev-parse --verify --quiet "refs/remotes/origin/$SYNC_BRANCH" >/dev/null; then
+            branch=(--branch "origin/$SYNC_BRANCH")
+          fi
+          python3 .github/sync-haroon/sync.py --ours origin/main --theirs haroon/main \
+            "${branch[@]}" --github-output "$GITHUB_OUTPUT"
+
+      - name: Summary
+        env:
+          ACTION: ${{ steps.plan.outputs.action }}
+          REASON: ${{ steps.plan.outputs.reason }}
+          TITLE: ${{ steps.plan.outputs.title }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+          DRY_RUN: ${{ inputs.dry_run && 'yes' || 'no' }}
+        run: |
+          {
+            echo "### Sync with Haroon's repository: $ACTION"
+            echo "$REASON"
+            [ -z "$COMMIT" ] || echo "- commit \`$COMMIT\`: $TITLE"
+            [ "$DRY_RUN" = no ] || echo "- dry run: nothing was pushed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Copy our main to Haroon's main
+        if: steps.plan.outputs.action == 'push' && !inputs.dry_run
+        env:
+          DEPLOY_KEY: ${{ secrets.HAROON_DEPLOY_KEY }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The secret HAROON_DEPLOY_KEY is missing. See the top of this workflow."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/haroon_deploy_key"
+          hosts="$RUNNER_TEMP/github_known_hosts"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          chmod 600 "$key"
+          # GitHub's published host key (SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU).
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$hosts -o StrictHostKeyChecking=yes"
+          # A plain push: if he pushed since the fetch it is refused, and the next run
+          # brings his change in first.
+          git push "git@github.com:$HAROON_REPO.git" "$COMMIT:refs/heads/main"
+          rm -f "$key"
+
+      - name: Update the sync branch
+        if: steps.plan.outputs.branch == 'push' && !inputs.dry_run
+        env:
+          COMMIT: ${{ steps.plan.outputs.commit }}
+        run: git push --force origin "$COMMIT:refs/heads/$SYNC_BRANCH"
+
+      - name: Open or update the pull request with Haroon's changes
+        if: steps.plan.outputs.action == 'pr' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+          TITLE: ${{ steps.plan.outputs.title }}
+          BODY: ${{ steps.plan.outputs.body }}
+          BRANCH_PUSHED: ${{ steps.plan.outputs.branch == 'push' }}
+        run: |
+          # A pull request for this very commit that was closed or squashed: stop rather
+          # than open it again every hour.
+          done="$(gh pr list --head "$SYNC_BRANCH" --state all --limit 20 \
+            --json number,state,headRefOid \
+            --jq ".[] | select(.state != \"OPEN\" and .headRefOid == \"$COMMIT\") | .number" | head -n1)"
+          if [ -n "$done" ]; then
+            echo "::error::Pull request #$done with Haroon's changes was closed or squash-merged, so our main does not hold his commit. Merge his changes with a merge commit, or sync by hand."
+            exit 1
+          fi
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
+          open="$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$open" ]; then
+            gh pr create --base main --head "$SYNC_BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          elif [ "$BRANCH_PUSHED" = true ]; then
+            gh pr edit "$open" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          if [ -z "$open" ] || [ "$BRANCH_PUSHED" = true ]; then
+            gh workflow run ci.yml --ref "$SYNC_BRANCH"
+          fi
+
+      - name: Remove the merged sync branch
+        if: steps.plan.outputs.branch == 'delete' && !inputs.dry_run
+        run: git push origin --delete "$SYNC_BRANCH"
