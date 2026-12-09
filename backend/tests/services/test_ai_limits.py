@@ -2,16 +2,17 @@
 no way to queue a run that skips them."""
 
 import ast
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import OrgContext, OrgRole
-from app.models import AiRun
+from app.models import AiRun, Organisation, User
 from app.models.enums import AiTouchpoint, MembershipRole
 from app.services import ai_limits, ideas
 from app.services.ai_limits import enforce_ai_limits
@@ -44,7 +45,7 @@ def test_a_person_is_limited_across_organisations(
 
     assert refused.status_code == 429
     assert refused.json()["error"]["code"] == "too_many_requests"
-    assert "the most one person may" in refused.json()["error"]["message"]
+    assert "as often as one person may" in refused.json()["error"]["message"]
     assert "Try again in about 24 hours" in refused.json()["error"]["message"]
     assert _run_count(db) == 3
 
@@ -102,7 +103,7 @@ def test_a_request_for_several_runs_fits_whole_or_not_at_all(
     )
 
     assert refused.status_code == 429
-    assert "the most one person may" in refused.json()["error"]["message"]
+    assert "as often as one person may" in refused.json()["error"]["message"]
     assert _run_count(db) == 2
 
 
@@ -168,3 +169,31 @@ def test_every_place_that_queues_an_ai_run_checks_the_limits_first() -> None:
         "services/explanations.py:request",
         "services/ideas.py:request_assessment",
     ]
+
+
+def _held_elsewhere(db_engine: Engine, key: str) -> bool:
+    """True when another transaction holds the advisory lock on ``key``."""
+    with Session(db_engine) as other:
+        free = other.scalar(
+            text("SELECT pg_try_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key}
+        )
+        other.rollback()
+    return not free
+
+
+def test_the_counts_are_taken_under_locks_held_until_the_run_is_committed(
+    db_engine: Engine,
+) -> None:
+    """Two requests arriving together must not both read the count before either run is
+    written: the organisation's and the person's lock stay taken until commit."""
+    org = Organisation(id=uuid.uuid4(), name="Locks")
+    person = User(id=uuid.uuid4(), email="locks@example.com", name="Locks")
+    ctx = OrgContext(organisation=org, user=person, role=OrgRole.OWNER)
+    keys = [f"ai-limit:organisation:{org.id}", f"ai-limit:user:{person.id}"]
+    with Session(db_engine) as asking:
+        enforce_ai_limits(
+            asking, ctx, AiTouchpoint.EXPLAIN_QUESTION, limit=10, rule="Limit reached."
+        )
+        assert [_held_elsewhere(db_engine, key) for key in keys] == [True, True]
+        asking.rollback()
+    assert [_held_elsewhere(db_engine, key) for key in keys] == [False, False]

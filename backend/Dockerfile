@@ -39,9 +39,11 @@ COPY backend/alembic.ini ./
 COPY backend/alembic alembic
 COPY backend/config config
 COPY backend/app app
-# The 12 dimensions, their questions and the book's texts. The scoring engine refuses to
-# start without this file; the self-check below proves it is there and whole.
-COPY docs/methodology/dimensions.yml /srv/methodology/dimensions.yml
+# The 12 dimensions, their questions and the book's texts, with every older version beside
+# them (dimensions.v<N>.yml), so results made on an earlier version still open. The
+# scoring engine refuses to start without the file; the self-check below proves it is
+# there and whole, and lists the versions found.
+COPY docs/methodology/dimensions*.yml /srv/methodology/
 
 ENV PATH=/srv/backend/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
@@ -50,13 +52,14 @@ ENV PATH=/srv/backend/.venv/bin:$PATH \
     FILE_STORAGE_DIR=/srv/files \
     PORT=8000
 
+USER app
+
 # Fail the build, not the first request, if the image cannot do its job: the question
 # set loads with all 12 dimensions, every AI touchpoint has its settings and prompt, and
-# the PDF libraries and fonts are found. ENVIRONMENT=test only so that no secret is asked
-# for here; the running container sets its own.
+# the PDF libraries and fonts are found. It runs as the user the container runs as, so a
+# file that user cannot read fails here too. ENVIRONMENT=test only so that no secret is
+# asked for here; the running container sets its own.
 RUN ENVIRONMENT=test python -m app.selfcheck
-
-USER app
 EXPOSE 8000
 
 # The API answers on /api/v1/health without signing in. A worker or a one-off command

@@ -28,13 +28,9 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     {
-      // Pages only: built files and images need no policy of their own, and a prefetch
-      // is rendered again, with its own nonce, when the visitor follows the link.
+      // Pages only: built files and images need no policy of their own. Prefetches go
+      // through too: a browser may show a prefetched page, and it must carry its policy.
       source: "/((?!_next/static|_next/image|favicon.ico|icon.png).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
     },
   ],
 };

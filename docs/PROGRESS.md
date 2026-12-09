@@ -13,7 +13,8 @@ Phase 8, security and going live (branch `phase-8-security`, from `main` after P
 - Done (P8.04): `backend/Dockerfile` (built from the repo root; carries `dimensions.yml`; ends with `python -m app.selfcheck`, which fails the build without the 12 dimensions, an AI prompt or the PDF libraries) and `frontend/Dockerfile` (standalone output; the API address is a build argument, refused when missing). Both non-root with health checks. See `docs/architecture/docker.md`.
 - Checks: backend 1,835 tests, ruff, mypy strict; frontend 225 tests, lint, typecheck, build; the full gate passes. Tried in a headless browser on the production build and again on the images: 18 pages render with no policy violation, a save from the page reaches the API, an oversized request is refused with a readable 413, injected markup cannot run a script. The images were run together with their own database and Redis (`docker-compose.images.yml`): migrations ran, all health checks passed, a readiness result was finalised and its 3-page PDF drawn by the worker container and downloaded.
 - Not built yet: P8.05 hosting (waits on the hosting choice and access), P8.06 the final methodology audit, P8.08 the platform admin panel. The images need shared file storage for reports once the host is known.
-- Still to do: code review and methodology check of this branch, then its pull request.
+- Done (review): methodology check 0 BLOCK, 4 WARN; code review 0 must-fix, 2 should-fix, 6 notes; all applied with tests except the proxy address check, which goes with P8.05 (decisions 2026-12-09).
+- Hosting is AWS (decisions 2026-12-09); access is being prepared.
 
 Phase 7, PDF reports (merged, PR 14)
 - Done (P7.01): table and reversible migration `0014_reports`: one row per report with the snapshot of everything it shows, versions per result, the file's key, size, SHA-256 and pages once ready. File storage behind one interface (`app/core/storage.py`), a local folder for now.

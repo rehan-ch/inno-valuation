@@ -22,7 +22,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import ResponseValidationError
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 from starlette.types import Message, Receive, Scope, Send
@@ -37,6 +37,7 @@ from app.core.log_privacy import carries_data, chain, describe, format_private, 
 from app.db.session import engine
 from app.jobs.celery_app import PrivateTask, TaskFailedError, celery_app
 from app.main import create_app
+from app.models import Membership
 from app.models.enums import MembershipRole
 from tests.ai.support import RecordedAiClient
 from tests.api.flows import (
@@ -201,6 +202,19 @@ def test_the_engine_never_prints_statement_parameters() -> None:
     assert SECRET not in str(hidden)
 
 
+def test_what_led_to_a_database_error_is_named_but_not_quoted(db: Session) -> None:
+    """SQLAlchemy wraps more than driver errors: a value an enum column refuses raises
+    LookupError quoting it, wrapped in a StatementError."""
+    with pytest.raises(StatementError) as caught:
+        db.execute(select(Membership).where(Membership.role == SECRET))
+    db.rollback()
+    error = caught.value
+    assert any(SECRET in str(link) for link in chain(error))  # why this test exists
+    private = format_private(error)
+    assert SECRET not in private
+    assert "LookupError: (message withheld: it led to a data error)" in private
+
+
 def _wrapped() -> None:
     try:
         raise _validation_error()
@@ -358,6 +372,20 @@ def test_every_task_is_a_private_task() -> None:
     assert len(ours) >= 6
     for name, task in ours.items():
         assert isinstance(task, PrivateTask), name
+
+
+def test_a_finished_task_is_logged_without_what_it_returned() -> None:
+    from celery.app import trace  # noqa: PLC0415
+
+    assert celery_app.main == "innovaluation"  # the module that changes the line is loaded
+    assert "return_value" not in trace.LOG_SUCCESS
+
+
+def test_the_loggers_quieted_are_the_ones_the_sdk_uses() -> None:
+    from anthropic._utils import _logs  # noqa: PLC0415 (the SDK's own logger objects)
+
+    for sdk_logger in (_logs.logger, _logs.httpx_logger):
+        assert sdk_logger.name in ai_client.SDK_LOGGERS, sdk_logger.name
 
 
 def test_the_ai_sdk_never_logs_requests() -> None:

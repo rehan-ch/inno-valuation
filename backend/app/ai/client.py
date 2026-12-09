@@ -88,8 +88,10 @@ class AiClient(Protocol):
 
 # The SDK logs whole requests, prompts included, at DEBUG (and switches that on itself when
 # ANTHROPIC_LOG=debug is set). Prompts hold the client's ideas, so its loggers never go
-# below WARNING here, whatever the process's log level is.
-SDK_LOGGERS: Final = ("anthropic", "httpx", "httpcore")
+# below WARNING here, whatever the process's log level is. The SDK sends through its own
+# copies of httpx and httpcore (``httpx2``, ``httpcore2``); the originals are listed too,
+# in case a later SDK goes back to them.
+SDK_LOGGERS: Final = ("anthropic", "httpx2", "httpcore2", "httpx", "httpcore")
 
 
 def quiet_sdk_logging() -> None:

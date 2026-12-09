@@ -14,7 +14,7 @@ docker build -t innovaluation-web --build-arg NEXT_PUBLIC_API_BASE_URL=https://a
 
 The website build refuses to start without `NEXT_PUBLIC_API_BASE_URL`. Build one website image per environment (staging, live); the backend image is the same everywhere.
 
-The backend build ends with `python -m app.selfcheck`: the question set loads with 12 dimensions and 60 questions, every AI touchpoint has its settings, price and prompt, and WeasyPrint draws a page with the report's fonts. An image missing any of these fails to build.
+The backend build ends with `python -m app.selfcheck`, run as the container's user: the question set loads with the 12 dimensions in book order, 60 questions, and the bands and levels where the spec puts them, and every version found is listed; every AI touchpoint has its settings, price, prompt and every file the prompt includes; WeasyPrint draws a page with the report's fonts. An image missing any of these fails to build.
 
 ## Run
 
@@ -51,6 +51,7 @@ Already set in the image: `INNO_QUESTION_SET_PATH`, `FILE_STORAGE_DIR`, `PORT`.
 
 - Files: `/srv/files` is a folder inside the container. The API and the worker must share it, and it must outlive a release, so the host needs a shared volume or object storage (the storage interface is `app/core/storage.py`).
 - HTTPS, the proxy in front of both images, backups, monitoring: P8.05.
+- `FORWARDED_ALLOW_IPS` must name the load balancer's network (for AWS, the VPC's address range). Unset, every visitor shares the proxy's address and the sign-in limit refuses everyone after 30 requests in 15 minutes; `*` would trust whatever address a visitor sends.
 
 ## Try the images on this machine
 
