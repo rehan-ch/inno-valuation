@@ -112,12 +112,26 @@ def _describe_driver_error(original: BaseException | None) -> str:
 
 def format_private(error: BaseException) -> str:
     """The traceback of ``error`` and its causes with every data-quoting message replaced
-    by ``describe``. Files, lines and source code are kept; a traceback holds no values."""
+    by ``describe``. Files, lines and source code are kept; a traceback holds no values.
+
+    What led to a data error is named by its type only: SQLAlchemy wraps more than driver
+    errors (a value an enum column refuses gives "'<the value>' is not among the defined
+    enum values"), so the causes of one are treated as data too."""
+    links = chain(error)
+    last_data = max(
+        (i for i, link in enumerate(links) if isinstance(link, DATA_ERRORS)), default=-1
+    )
     blocks = []
-    for link in chain(error):
+    for i, link in enumerate(links):
         frames = "".join(traceback.format_tb(link.__traceback__))
         name = f"{type(link).__module__}.{type(link).__qualname__}"
-        blocks.append(f"Traceback (most recent call last):\n{frames}{name}: {describe(link)}")
+        if isinstance(link, DATA_ERRORS):
+            said = describe(link)
+        elif i < last_data:
+            said = "(message withheld: it led to a data error)"
+        else:
+            said = str(link)
+        blocks.append(f"Traceback (most recent call last):\n{frames}{name}: {said}")
     return "\n\nwhich led to:\n\n".join(blocks)
 
 

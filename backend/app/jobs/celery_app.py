@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Any
 
 from celery import Celery, Task
+from celery.app import trace
 
 from app.core.log_privacy import carries_data, format_private
 from app.core.settings import get_settings
@@ -42,6 +43,10 @@ class PrivateTask(Task):  # type: ignore[type-arg]
             ) from None
 
 
+# A worker logs every finished task with its return value. Tasks return a status word, but
+# the line is not where a value should be relied on to stay harmless: it is left out.
+trace.LOG_SUCCESS = "Task %(name)s[%(id)s] succeeded in %(runtime)ss"
+
 celery_app = Celery(
     "innovaluation",
     task_cls=PrivateTask,
@@ -65,8 +70,8 @@ celery_app.conf.update(
     # for example after a worker crash. Every task must therefore be idempotent.
     task_acks_late=True,
     task_reject_on_worker_lost=True,
-    # Results can hold user text, so Redis keeps them for one hour only. Durable outputs
-    # live in Postgres (AiRun and friends), never in the result backend.
+    # Tasks return a status word, never client text; Redis keeps it for one hour only.
+    # Durable outputs live in Postgres (AiRun and friends), never in the result backend.
     result_expires=RESULT_EXPIRES,
     task_always_eager=settings.is_test,
     task_eager_propagates=settings.is_test,

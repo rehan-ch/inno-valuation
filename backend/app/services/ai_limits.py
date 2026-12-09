@@ -9,10 +9,11 @@ Two limits, both counted on ``ai_runs`` over a rolling day:
 
 A run counts whatever became of it: a failed call was still sent and paid for.
 
-The caller holds its own lock (the idea row, or the organisation's advisory lock), which
-makes the organisation count exact. The person count is exact within one organisation; two
-requests by the same person in two organisations at the same instant can pass it by one
-request. That is accepted: it is a ceiling on spending, not an entitlement.
+Both counts are exact. Before counting, the check takes two transaction locks, the
+organisation's and then the person's, always in that order and after the caller's own
+lock; they are held until the run is committed. Without them two requests arriving
+together each read the count before the other's run is written (the caller's own locks are
+per idea or per kind of request, so they do not serialise the count).
 
 A test (``tests/services/test_ai_limits.py``) fails when a new place creates an ``AiRun``
 without calling ``enforce_ai_limits`` first.
@@ -21,6 +22,7 @@ without calling ``enforce_ai_limits`` first.
 from datetime import timedelta
 from typing import Final
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import OrgContext
@@ -32,9 +34,8 @@ PERIOD: Final = timedelta(days=1)
 # As many runs as one organisation may ask for in a day over every kind of request
 # (50 scoring proposals, 150 explanations, 100 pieces of advice).
 PERSON_DAILY_LIMIT: Final = 300
-PERSON_RULE: Final = (
-    f"You have asked the AI {PERSON_DAILY_LIMIT} times in the last day, the most one person may."
-)
+# No number in the sentence: the limit counts runs, and one request may queue several.
+PERSON_RULE: Final = "You have used the AI as often as one person may in one day."
 
 
 def enforce_ai_limits(
@@ -55,6 +56,8 @@ def enforce_ai_limits(
         raise ValueError("Name the touchpoints this limit counts.")
     if runs < 1:
         raise ValueError("A request queues at least one run.")
+    for key in (f"ai-limit:organisation:{ctx.organisation_id}", f"ai-limit:user:{ctx.user.id}"):
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key})
     enforce_limit(
         db,
         AiRun.created_at,

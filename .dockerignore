@@ -7,7 +7,7 @@
 !backend/alembic/
 !backend/config/
 !backend/app/
-!docs/methodology/dimensions.yml
+!docs/methodology/dimensions*.yml
 
 # Developer tools and local leftovers inside those folders.
 backend/app/dev/
