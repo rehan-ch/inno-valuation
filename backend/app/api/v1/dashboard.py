@@ -111,6 +111,7 @@ def get_dashboard(
     """The two headline scores, kept apart: the latest final readiness result (out of 300,
     with its band) and the IQ (out of 100) of the selected idea, each with its compass and
     priorities. Without ``idea_id`` the most recently confirmed idea is selected."""
+    # PROVISIONAL: see open-questions Q3 (no organisation-level IQ; the selected idea's IQ).
     # Only the latest result is shown here; the history routes load the rest. A few are
     # asked for in case the newest is on a question set version this server lacks.
     readiness = insights.readiness_records(db, ctx, limit=LATEST_LOOKBACK)

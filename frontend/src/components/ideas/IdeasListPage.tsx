@@ -271,7 +271,9 @@ export function IdeasListPage() {
                       {iq !== null ? (
                         <>
                           <span className="font-medium text-neutral-900">{latest?.iq}</span>
-                          <span className="text-neutral-500"> / 100</span>
+                          {latest?.iq_maximum && (
+                            <span className="text-neutral-500"> / {Number(latest.iq_maximum)}</span>
+                          )}
                         </>
                       ) : (
                         <span className="text-neutral-400">–</span>

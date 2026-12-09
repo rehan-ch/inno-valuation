@@ -88,6 +88,11 @@ EXPECTED_MARKERS = [
     ("targets.py", "# PROVISIONAL: see open-questions Q8\ndef readiness_targets("),
     ("targets.py", "# PROVISIONAL: see open-questions Q8\ndef iq_targets("),
     ("vfm.py", "# PROVISIONAL: see open-questions Q18 (VfM divides by the rounded IQ)\ndef vfm("),
+    (
+        "readiness.py",
+        "labels are produced: they are undecided (spec 2.5, open-questions Q4).\n"
+        "PROVISIONAL: see open-questions Q4.",
+    ),
 ]
 
 EXPECTED_SERVICE_MARKERS = [

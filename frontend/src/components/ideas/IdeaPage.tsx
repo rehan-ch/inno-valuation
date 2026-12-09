@@ -123,7 +123,10 @@ export function IdeaPage({ ideaId }: { ideaId: string }) {
                       <span className="block text-neutral-900">
                         {ASSESSMENT_STATUS_LABELS[a.status]}
                         {a.status === "confirmed" && a.iq !== null && (
-                          <span className="ml-2 font-medium tabular-nums">IQ {a.iq} / 100</span>
+                          <span className="ml-2 font-medium tabular-nums">
+                            IQ {a.iq}
+                            {a.iq_maximum && ` / ${Number(a.iq_maximum)}`}
+                          </span>
                         )}
                       </span>
                       <span className="block text-xs text-neutral-500">
@@ -249,7 +252,11 @@ function ScoringCard({
         <Eyebrow>Innovation Quotient</Eyebrow>
         <p className="mt-1 text-3xl font-semibold text-neutral-900 tabular-nums">
           {latest.iq}
-          <span className="ml-1 text-base font-normal text-neutral-500">/ 100</span>
+          {latest.iq_maximum && (
+            <span className="ml-1 text-base font-normal text-neutral-500">
+              / {Number(latest.iq_maximum)}
+            </span>
+          )}
         </p>
         <p className="mt-1 text-sm text-neutral-600">
           {latest.vfm_per_point && latest.currency

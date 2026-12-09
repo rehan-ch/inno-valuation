@@ -2,6 +2,7 @@
 
 Answers in, numbers out. Readiness never mixes with IQ (spec 4). No per-dimension status
 labels are produced: they are undecided (spec 2.5, open-questions Q4).
+PROVISIONAL: see open-questions Q4.
 """
 
 from collections.abc import Mapping

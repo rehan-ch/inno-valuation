@@ -409,7 +409,7 @@ function ReadinessCard({
     score = (
       <div className="iv-readiness-score">
         <strong>{latest.total}</strong>
-        <span>/ 300</span>
+        {latest.total_maximum !== null && <span>/ {latest.total_maximum}</span>}
         <span className="iv-score-band">{latest.band_name}</span>
       </div>
     );
@@ -1057,7 +1057,11 @@ function IdeasCard({ ideas, canAdd }: { ideas: IdeaSummaryOut[]; canAdd: boolean
                 <Eyebrow>Highest IQ</Eyebrow>
                 <p className="mt-1 text-2xl font-semibold text-neutral-900 tabular-nums">
                   {best.latest_assessment.iq}
-                  <span className="ml-1 text-sm font-normal text-neutral-500">/ 100</span>
+                  {best.latest_assessment.iq_maximum && (
+                    <span className="ml-1 text-sm font-normal text-neutral-500">
+                      / {Number(best.latest_assessment.iq_maximum)}
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-neutral-600">{best.title}</p>
               </div>

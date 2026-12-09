@@ -321,6 +321,7 @@ export function OrganisationSettings() {
               </span>
 
               <span>
+                {/* PROVISIONAL: see open-questions Q23. */}
                 <strong>Dimension importance</strong>
                 <small>
                   Orders tied priorities; never changes a score or the IQ

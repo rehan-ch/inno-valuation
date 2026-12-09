@@ -2,7 +2,7 @@
 # Source: Amy-Renee's book "The 12 Dimensions of Innovation".
 #   - readiness_questions and next_steps: Chapter 15 (verbatim; Amy approved verbatim use, Qnr 4.5).
 #   - sub_aspects: chapter headings of Chapters 1 to 12.
-#   - iq_levels: Chapter 13. readiness_bands: Chapter 15.
+#   - iq_levels: Chapter 13 (each level's paragraph, verbatim). readiness_bands: Chapter 15.
 # Curly quotes were normalised to straight quotes. Nothing else was changed.
 # Code loads this file. Never retype dimension names, questions or bands anywhere else.
 # Any change to question wording requires bumping question_set_version (use /decision).
@@ -58,17 +58,17 @@ iq_levels:        # per dimension score, inclusive ranges
     name: Continuous Improvement
     min: 1
     max: 3
-    text: "Activities that enhance existing processes, products, or services incrementally."
+    text: "This level reflects activities that enhance existing processes, products, or services incrementally. A score in this range indicates that a business is effectively maintaining or steadily improving its capabilities, but is not yet producing groundbreaking innovation."
   - key: innovation
     name: Innovation
     min: 4
     max: 6
-    text: "Novel solutions that address customer needs or improve operational capabilities, with meaningful differentiation."
+    text: "At this level, businesses go beyond simple improvements to create novel solutions that address customer needs or improve operational capabilities. A score here demonstrates meaningful differentiation and competitive advances."
   - key: invention
     name: Invention
     min: 7
     max: 10
-    text: "Breakthroughs that redefine markets, create entirely new demand, or disrupt existing systems."
+    text: "The highest level of scoring reflects breakthroughs that redefine markets, create entirely new demand, or disrupt existing systems. Scores in this range represent transformational efforts that have a high risk-reward profile."
 
 dimensions:
   - key: customer_journey

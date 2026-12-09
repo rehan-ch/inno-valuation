@@ -127,7 +127,9 @@ Phase 1
 
 ## PROVISIONAL markers in code
 - Q8: `backend/app/services/targets.py` and `backend/app/models/targets.py` (targets per dimension only, on both scales; an idea target is the organisation's and is held against every idea).
-- Q4: `backend/app/api/presenters.py` `readiness_compass` (no per-dimension readiness label, so readiness segments carry no level).
+- Q4: `backend/app/api/presenters.py` `readiness_compass`, `app/scoring/readiness.py`, `app/schemas/compass.py`, `app/reports/compass.py`, `frontend/src/components/compass/Compass.tsx` (no per-dimension readiness label, so readiness segments carry no level and one colour).
+- Q3: `backend/app/api/v1/dashboard.py` `get_dashboard` (no organisation-level IQ; the dashboard shows the selected idea's IQ).
+- Q23 (texts stating the rule): `report.html` Focus first, `AssessmentPage.tsx`, `ScoresPanel.tsx`, `ImportancePage.tsx`, `OrganisationSettings.tsx`.
 - Display only, no question yet: `backend/app/scoring/priorities.py` `STRENGTH_COUNT` and `strengths` (up to 3 strengths, above every priority, on both results).
 - Q8: `backend/app/scoring/targets.py` (per dimension, both scales).
 - Q10: `backend/app/ai/touchpoints/explain_question.py` `COMPANY_FIELDS` (only industry, size and country go to the AI provider).

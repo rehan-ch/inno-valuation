@@ -157,7 +157,7 @@ export function ResultPage({ assessmentId }: { assessmentId: string }) {
           <CardTitle>Strengths</CardTitle>
           <CardDescription>
             {result.strengths.length > 0
-              ? "The dimensions that score above every priority."
+              ? "The highest-scoring dimensions (up to three), each scoring above every priority."
               : "No dimension scores above the priorities yet, so none stands out as a strength."}
           </CardDescription>
           <ul className="mt-4 space-y-4">
