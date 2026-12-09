@@ -20,6 +20,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  ServerCog,
   ShieldCheck,
   UserRound,
   UsersRound,
@@ -295,6 +296,13 @@ export function AppShell({
         href: "/consultant-access",
         label: "My access",
         icon: ShieldCheck,
+      }]
+      : []),
+    ...(me.is_platform_admin
+      ? [{
+        href: "/admin",
+        label: "Admin",
+        icon: ServerCog,
       }]
       : []),
     {

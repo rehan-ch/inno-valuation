@@ -35,6 +35,8 @@ class MeOut(BaseModel):
     memberships: list[MembershipOut]
     # For the organisation switcher, next to the memberships. Read-only access.
     consultant_organisations: list[ConsultantOrganisationOut]
+    # Platform staff: the admin panel is theirs. It gives no access to any organisation.
+    is_platform_admin: bool
     # False while the server has no AI key. The app then hides what needs the AI: the
     # question explanations and everything about ideas and the IQ.
     ai_enabled: bool
@@ -60,6 +62,7 @@ def me_out(
         name=user.name,
         email_verified=user.email_verified_at is not None,
         active_organisation_id=active_organisation_id,
+        is_platform_admin=user.is_platform_admin,
         ai_enabled=bool(get_settings().anthropic_api_key),
         memberships=[
             MembershipOut(

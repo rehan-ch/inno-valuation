@@ -78,6 +78,26 @@ describe("AppShell", () => {
     expect(screen.queryByRole("link", { name: "Consultants" })).not.toBeInTheDocument();
   });
 
+  it("shows the admin panel link to platform staff only", async () => {
+    stubApi({ "GET /api/v1/me": fakeMe({ is_platform_admin: true }) });
+    const { unmount } = render(
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>,
+    );
+    expect(await screen.findByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+    unmount();
+
+    stubApi({ "GET /api/v1/me": fakeMe() });
+    render(
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>,
+    );
+    expect(await screen.findByText("Page content")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+  });
+
   it("sends a signed-out visitor to sign in, remembering where they were", async () => {
     setLocation("/team?x=1");
     stubApi({ "GET /api/v1/me": errorResponse("not_authenticated", "Please sign in.", 401) });

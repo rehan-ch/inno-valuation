@@ -1,0 +1,7 @@
+Hello,
+
+This is a test email from {{ product }}, sent from the admin panel. It arrived, so emails are delivered.
+
+{{ link }}
+
+{{ product }}
