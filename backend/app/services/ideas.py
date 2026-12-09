@@ -20,7 +20,7 @@ dimension keys only.
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Literal
 
@@ -46,15 +46,14 @@ from app.scoring.errors import ScoringError
 from app.scoring.question_set import QUESTION_SET, QuestionSet, question_set_for
 from app.services import members
 from app.services import weights as weights_service
+from app.services.ai_limits import enforce_ai_limits
 from app.services.audit import AuditAction, record
-from app.services.organisations import enforce_limit
 
 logger = logging.getLogger(__name__)
 
 # Abuse limit, not a product rule: AI proposals cost money (the most expensive model, a
 # long prompt). A team scoring a dozen ideas, some twice, stays well inside it.
 DAILY_LIMIT: Final = 50
-DAILY_LIMIT_PERIOD: Final = timedelta(days=1)
 
 
 # The idea fields a request may set. Money arrives in major units (``investment``,
@@ -485,13 +484,11 @@ def request_assessment(db: Session, ctx: OrgContext, idea_id: uuid.UUID) -> IqAs
                 "proposal_pending", "A proposal for this idea is already on its way.", 409
             )
         latest.status = IqAssessmentStatus.SUPERSEDED
-    enforce_limit(
+    enforce_ai_limits(
         db,
-        AiRun.created_at,
-        AiRun.organisation_id == ctx.organisation_id,
-        AiRun.touchpoint == propose_iq_scores.KEY,
+        ctx,
+        propose_iq_scores.KEY,
         limit=DAILY_LIMIT,
-        period=DAILY_LIMIT_PERIOD,
         rule=f"Your organisation has asked for {DAILY_LIMIT} scoring proposals in the last "
         "day, the most allowed.",
     )

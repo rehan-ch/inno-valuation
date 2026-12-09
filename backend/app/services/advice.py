@@ -25,7 +25,7 @@ import logging
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import ModuleType
 from typing import Final, Literal
@@ -60,8 +60,8 @@ from app.scoring.priorities import strengths
 from app.scoring.question_set import Dimension, IqLevel, QuestionSet
 from app.scoring.targets import TargetGap
 from app.services import ideas, insights, readiness
+from app.services.ai_limits import enforce_ai_limits
 from app.services.audit import AuditAction, record
-from app.services.organisations import enforce_limit
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,6 @@ PARTS: Final[dict[AiTouchpoint, ModuleType]] = {
 # Abuse limit, not a product rule: AI runs cost money. Counts the runs of all four parts,
 # so an organisation can ask for full advice 25 times a day.
 DAILY_LIMIT: Final = 100
-DAILY_LIMIT_PERIOD: Final = timedelta(days=1)
 
 _PENDING: Final = frozenset({AiRunStatus.QUEUED, AiRunStatus.RUNNING})
 # How many of a part's newest runs are looked at to find the one to show.
@@ -464,15 +463,14 @@ def request(
     if not to_run:
         db.commit()  # keeps any stale run failed on the way, and releases the lock
         return
-    enforce_limit(
+    enforce_ai_limits(
         db,
-        AiRun.created_at,
-        AiRun.organisation_id == ctx.organisation_id,
-        AiRun.touchpoint.in_(list(PARTS)),
-        # One ask queues up to four runs: refuse it unless all of them fit under the limit.
-        limit=DAILY_LIMIT - len(to_run) + 1,
-        period=DAILY_LIMIT_PERIOD,
+        ctx,
+        *PARTS,
+        limit=DAILY_LIMIT,
         rule="Your organisation has asked for AI advice as often as is allowed in one day.",
+        # One ask queues up to four runs: refuse it unless all of them fit under the limits.
+        runs=len(to_run),
     )
     subject_id = results.subject_id(facts.question_set.version, facts.subject_id)
     for touchpoint, prompt in to_run:

@@ -15,7 +15,7 @@ be overshot by asks about different questions at the same moment.
 """
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Final
 
 from kombu.exceptions import OperationalError as BrokerError
@@ -34,14 +34,13 @@ from app.models import AiRun
 from app.models.enums import AiRunStatus
 from app.scoring.errors import ScoringError
 from app.scoring.question_set import QuestionSet, question_set_for
-from app.services.organisations import enforce_limit
+from app.services.ai_limits import enforce_ai_limits
 
 logger = logging.getLogger(__name__)
 
 # Abuse limit, not a product rule: AI runs cost money. One organisation asking about all
 # 60 questions twice over in a day stays well inside it.
 DAILY_LIMIT: Final = 150
-DAILY_LIMIT_PERIOD: Final = timedelta(days=1)
 
 _PENDING: Final = frozenset({AiRunStatus.QUEUED, AiRunStatus.RUNNING})
 
@@ -136,13 +135,11 @@ def request(db: Session, ctx: OrgContext, version: int, question_id: str) -> AiR
     if found is not None:
         db.commit()  # keeps any stale run failed on the way, and releases the lock
         return found
-    enforce_limit(
+    enforce_ai_limits(
         db,
-        AiRun.created_at,
-        AiRun.organisation_id == ctx.organisation_id,
-        AiRun.touchpoint == explain_question.KEY,
+        ctx,
+        explain_question.KEY,
         limit=DAILY_LIMIT,
-        period=DAILY_LIMIT_PERIOD,
         rule=f"Your organisation has asked for {DAILY_LIMIT} explanations in the last day, "
         "the most allowed.",
     )

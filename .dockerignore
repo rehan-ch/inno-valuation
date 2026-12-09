@@ -1,0 +1,15 @@
+# For the backend image, which is built from the repository root (backend/Dockerfile).
+# Everything is left out except what that image copies.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/alembic/
+!backend/config/
+!backend/app/
+!docs/methodology/dimensions*.yml
+
+# Developer tools and local leftovers inside those folders.
+backend/app/dev/
+**/__pycache__/
+**/*.py[cod]
