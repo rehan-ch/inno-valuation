@@ -4,6 +4,8 @@ no way to queue a run that skips them."""
 import ast
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.permissions import OrgContext, OrgRole
+from app.core.settings import Settings
 from app.models import AiRun, Organisation, User
 from app.models.enums import AiTouchpoint, MembershipRole
 from app.services import ai_limits, ideas
@@ -105,6 +108,39 @@ def test_a_request_for_several_runs_fits_whole_or_not_at_all(
     assert refused.status_code == 429
     assert "as often as one person may" in refused.json()["error"]["message"]
     assert _run_count(db) == 2
+
+
+def test_the_platform_pauses_the_ai_once_a_days_spending_reaches_its_limit(
+    client: TestClient,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Spending anywhere on the platform counts; spending older than a day does not."""
+    monkeypatch.setattr(
+        ai_limits,
+        "get_settings",
+        lambda: Settings(_env_file=None, ai_daily_spend_limit_usd=Decimal(2)),
+    )
+    person, org = member(MembershipRole.MEMBER)
+    elsewhere = OrganisationFactory.create()
+    AiRunFactory.create(organisation=elsewhere, cost_micro_usd=1_500_000)
+    AiRunFactory.create(
+        organisation=elsewhere,
+        cost_micro_usd=5_000_000,
+        created_at=datetime.now(UTC) - ai_limits.PERIOD - timedelta(minutes=1),
+    )
+    as_user(client, person, org)
+    assert client.post(EXPLAIN, headers=csrf(client)).status_code in {200, 202}
+
+    AiRunFactory.create(organisation=elsewhere, cost_micro_usd=500_000)
+    # Another question, so it is a new run rather than the explanation already made.
+    another = EXPLAIN.replace("customer_journey_2", "customer_journey_3")
+    paused = client.post(another, headers=csrf(client))
+    assert paused.status_code == 503
+    assert paused.json()["error"]["code"] == "ai_paused"
+    assert "your work is saved" in paused.json()["error"]["message"]
+    assert "reached the limit of 2 USD" in caplog.text
 
 
 def test_the_limit_must_name_what_it_counts(db: Session) -> None:

@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.me import me_response
 from app.core.deps import AuthContext, get_db, session_if_csrf_valid
-from app.core.sessions import clear_session, start_session
+from app.core.emails import normalise_email
+from app.core.sessions import clear_session, set_sign_up_cookie, signed_up_here, start_session
 from app.schemas.auth import EmailIn, ResetPasswordIn, SignInIn, SignUpIn, VerifyEmailIn
 from app.schemas.common import MessageOut
 from app.schemas.me import MeOut
@@ -26,14 +27,26 @@ def limit_by_address(request: Request, db: Session) -> None:
 
 
 @router.post("/sign-up", response_model=MessageOut, status_code=status.HTTP_202_ACCEPTED)
-def sign_up(body: SignUpIn, db: Session = Depends(get_db)) -> MessageOut:
+def sign_up(
+    body: SignUpIn, request: Request, response: Response, db: Session = Depends(get_db)
+) -> MessageOut:
+    limit_by_address(request, db)
     auth_service.sign_up(db, email=body.email, name=body.name, password=body.password)
+    # This browser may then confirm the email in one click; any other must choose a password.
+    set_sign_up_cookie(response, normalise_email(body.email))
     return MessageOut(message=CHECK_INBOX)
 
 
 @router.post("/verify-email", response_model=MessageOut, status_code=status.HTTP_200_OK)
-def verify_email(body: VerifyEmailIn, db: Session = Depends(get_db)) -> MessageOut:
-    auth_service.verify_email(db, token=body.token, password=body.password)
+def verify_email(
+    body: VerifyEmailIn, request: Request, db: Session = Depends(get_db)
+) -> MessageOut:
+    auth_service.verify_email(
+        db,
+        token=body.token,
+        password=body.password,
+        signed_up_here=lambda email: signed_up_here(request, email),
+    )
     return MessageOut(message="Your email is confirmed. You can sign in now.")
 
 

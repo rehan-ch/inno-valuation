@@ -125,6 +125,10 @@ class AiUsageOut(BaseModel):
     by_touchpoint: list[UsageLineOut]
     # The organisations that spent most in the window (key is the organisation id).
     top_organisations: list[UsageLineOut]
+    # The platform-wide circuit breaker: what the last 24 hours cost, against the most a
+    # rolling day may cost before AI requests are paused. Dollars, as decimal strings.
+    spent_last_24_hours_usd: str
+    daily_spend_limit_usd: str
 
 
 class FailedReportOut(BaseModel):

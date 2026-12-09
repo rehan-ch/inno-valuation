@@ -88,3 +88,15 @@ def test_frontend_origin_trailing_slash_dropped_locally() -> None:
 def test_local_frontend_origin_allowed_in_development() -> None:
     settings = Settings(_env_file=None, environment="development")
     assert settings.frontend_origin.startswith("http://localhost")
+
+
+@pytest.mark.parametrize("environment", ["development", "test"])
+def test_local_modes_refuse_a_public_https_site(environment: Environment) -> None:
+    with pytest.raises(ValidationError, match="ENVIRONMENT"):
+        Settings(_env_file=None, environment=environment, frontend_origin=LIVE_ORIGIN)
+
+
+@pytest.mark.parametrize("origin", ["https://localhost:3000", "https://app.localhost"])
+def test_local_modes_allow_https_on_this_machine(origin: str) -> None:
+    settings = Settings(_env_file=None, environment="development", frontend_origin=origin)
+    assert settings.frontend_origin == origin

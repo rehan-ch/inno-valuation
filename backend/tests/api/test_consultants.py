@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.emails.backends import MemoryEmailBackend
-from app.models import AuditEvent, ConsultantGrant, User
+from app.models import AuditEvent, ConsultantGrant, Membership, User
 from app.models.enums import MembershipRole, OrganisationStatus
 from app.services import consultant_access
 from app.services.audit import AuditAction
@@ -303,6 +303,32 @@ def test_consultant_sees_waiting_access_and_accepts(client: TestClient, db: Sess
     edit = client.patch(ORG, json={"name": "Changed"}, headers=csrf(client))
     assert edit.status_code == 403
     assert _accept(client, grant_id).status_code == 404  # already accepted
+
+
+def test_waiting_access_lapses_while_its_giver_no_longer_manages_the_team(
+    client: TestClient, db: Session
+) -> None:
+    """As with invitations: access is honoured only while whoever gave it still could."""
+    admin, org = member(MembershipRole.ADMIN)
+    amy = verified_user(email="amy@example.com")
+    signed_in(client, admin)
+    grant_id = _grant(client, "amy@example.com").json()["id"]
+    giver = db.scalars(select(Membership).where(Membership.user_id == admin.id)).one()
+    giver.role = MembershipRole.MEMBER
+    db.flush()
+
+    signed_in(client, amy)
+    assert client.get(MY_ACCESS).json() == []
+    refused = _accept(client, grant_id)
+    assert refused.status_code == 404
+    assert refused.json()["error"]["code"] == "not_found"
+
+    giver.role = MembershipRole.OWNER
+    db.flush()
+    [waiting] = client.get(MY_ACCESS).json()
+    assert waiting["id"] == grant_id
+    assert _accept(client, grant_id).status_code == 200
+    assert org.id == db.get(ConsultantGrant, grant_id).organisation_id  # type: ignore[union-attr]
 
 
 def test_access_for_another_email_is_hidden(client: TestClient) -> None:

@@ -28,7 +28,7 @@ def test_sign_up_then_verify(db: Session, outbox: MemoryEmailBackend) -> None:
     assert user.session_version == 1
     [message] = outbox.outbox
     token = message.link.split("#token=", 1)[1]
-    auth.verify_email(db, token=token)
+    auth.verify_email(db, token=token, signed_up_here=lambda _email: True)
     assert user.email_verified_at is not None
 
 
@@ -85,7 +85,11 @@ def test_failed_sign_in_audit(db: Session) -> None:
 def test_verify_email_bumps_the_session_version(db: Session, outbox: MemoryEmailBackend) -> None:
     auth.sign_up(db, email="new@example.com", name="New", password=TEST_PASSWORD)
     user = db.scalars(select(User).where(User.email == "new@example.com")).one()
-    auth.verify_email(db, token=outbox.outbox[0].link.split("#token=", 1)[1])
+    auth.verify_email(
+        db,
+        token=outbox.outbox[0].link.split("#token=", 1)[1],
+        signed_up_here=lambda _email: True,
+    )
     assert user.session_version == 2
 
 

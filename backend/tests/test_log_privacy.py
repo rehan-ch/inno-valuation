@@ -495,7 +495,8 @@ def test_nothing_else_in_the_app_writes_output() -> None:
     found = [
         f"{relative}:{node.lineno}"
         for relative, tree in _sources()
-        if relative != "openapi_dump.py"  # a command-line tool: its output is the schema
+        # Command-line tools: one prints the schema, the other fixed text and no data.
+        if relative not in {"openapi_dump.py", "platform_admins.py"}
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)

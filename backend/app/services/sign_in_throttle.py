@@ -19,6 +19,7 @@ per ``WINDOW``, whatever the email. It slows down an attacker who spreads guesse
 emails, and it caps how many reset or verification emails one address can trigger.
 """
 
+import ipaddress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
@@ -34,6 +35,7 @@ MAX_ATTEMPTS: Final = 5
 WINDOW: Final = timedelta(minutes=15)
 LOCK_DURATION: Final = timedelta(minutes=15)
 ADDRESS_MAX_REQUESTS: Final = 30
+IPV6_GROUP_PREFIX: Final = 64
 
 
 @dataclass(frozen=True)
@@ -93,13 +95,29 @@ def clear(db: Session, normalised_email: str) -> None:
     )
 
 
+def address_group(address: str) -> str:
+    """What the per-address limit counts: an IPv6 address by its /64 network, since one
+    subscriber usually holds a whole /64 and could rotate through it; an IPv4 address (or
+    an IPv4 address written as IPv6) as itself. Anything else is used as given."""
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(parsed, ipaddress.IPv6Address):
+        if parsed.ipv4_mapped is not None:
+            return str(parsed.ipv4_mapped)
+        return str(ipaddress.IPv6Network((parsed, IPV6_GROUP_PREFIX), strict=False))
+    return str(parsed)
+
+
 def count_address_request(db: Session, address: str, now: datetime | None = None) -> bool:
-    """Count one request from ``address``; False when the window is full. Caller commits.
-    Also drops every row (address or email) whose window and lock are over, since such a
-    row would start from zero anyway; without this each address ever seen would stay."""
+    """Count one request from ``address`` (grouped by ``address_group``); False when the
+    window is full. Caller commits. Also drops every row (address or email) whose window
+    and lock are over, since such a row would start from zero anyway; without this each
+    address ever seen would stay."""
     now = now or datetime.now(UTC)
     purge_finished(db, now)
-    row = _locked_row_for_key(db, address_throttle_key(address))
+    row = _locked_row_for_key(db, address_throttle_key(address_group(address)))
     if row.window_started_at is None or row.window_started_at <= now - WINDOW:
         row.attempt_count = 0
         row.window_started_at = now

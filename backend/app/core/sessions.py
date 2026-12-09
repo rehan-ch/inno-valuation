@@ -20,15 +20,20 @@ from fastapi import Request, Response
 
 from app.core.security import (
     SessionClaims,
+    constant_time_equal,
     decode_session,
     encode_session,
     new_csrf_token,
     new_session_id,
+    sign_up_binding,
 )
 from app.core.settings import get_settings
 from app.models import User
 
 SESSION_COOKIE: Final = "iv_session"
+# Left by a sign-up in its browser, for as long as its verification link lasts.
+SIGN_UP_COOKIE: Final = "iv_sign_up"
+SIGN_UP_COOKIE_LIFETIME: Final = timedelta(hours=24)
 CSRF_COOKIE: Final = "csrf_token"
 CSRF_HEADER: Final = "X-CSRF-Token"
 HOST_PREFIX: Final = "__Host-"
@@ -122,3 +127,27 @@ def _set_cookies(response: Response, claims: SessionClaims) -> None:
         httponly=False,
         samesite="lax",
     )
+
+
+def sign_up_cookie_name() -> str:
+    return _cookie_name(SIGN_UP_COOKIE)
+
+
+def set_sign_up_cookie(response: Response, normalised_email: str) -> None:
+    """Mark this browser as the one that signed up with ``normalised_email``. Set on every
+    sign-up answer, whether or not the email had an account, so it reveals nothing."""
+    response.set_cookie(
+        sign_up_cookie_name(),
+        sign_up_binding(normalised_email),
+        max_age=round(SIGN_UP_COOKIE_LIFETIME.total_seconds()),
+        path="/",
+        secure=get_settings().is_deployed,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def signed_up_here(request: Request, normalised_email: str) -> bool:
+    """Whether this browser signed up with ``normalised_email``."""
+    value = request.cookies.get(sign_up_cookie_name())
+    return value is not None and constant_time_equal(value, sign_up_binding(normalised_email))

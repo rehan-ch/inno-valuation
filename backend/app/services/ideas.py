@@ -20,7 +20,7 @@ dimension keys only.
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final, Literal
 
@@ -48,6 +48,7 @@ from app.services import members
 from app.services import weights as weights_service
 from app.services.ai_limits import enforce_ai_limits
 from app.services.audit import AuditAction, record
+from app.services.organisations import enforce_limit, lock_organisation
 
 logger = logging.getLogger(__name__)
 
@@ -299,19 +300,35 @@ def _require_manager(db: Session, ctx: OrgContext) -> None:
 # Writing the idea
 
 
+# New ideas per organisation in a rolling day: far above real use, but a bound on how much
+# text one member can pile into the shared database.
+DAILY_IDEA_LIMIT: Final = 100
+
+# The money columns are BIGINT.
+MAX_MINOR_UNITS: Final = 2**63 - 1
+MONEY_COLUMNS: Final = (
+    ("investment", "investment_minor"),
+    ("expected_value", "expected_value_minor"),
+)
+
+
 def _money_minor(value: Any, currency: str, field: str) -> int | None:
     """A major-unit amount as minor units of ``currency``; 422 when it has more decimals
-    than the currency allows (nothing is rounded in silence)."""
+    than the currency allows (nothing is rounded in silence) or does not fit the column."""
     if value is None:
         return None
+    label = field.replace("_", " ")
     try:
-        return to_minor_units(Decimal(value), currency)
+        minor = to_minor_units(Decimal(value), currency)
     except ValueError as error:
         raise AppError(
             "invalid_amount",
-            f"The {field.replace('_', ' ')} has more decimal places than {currency} allows.",
+            f"The {label} has more decimal places than {currency} allows.",
             422,
         ) from error
+    if minor > MAX_MINOR_UNITS:
+        raise AppError("invalid_amount", f"The {label} is too large to store in {currency}.", 422)
+    return minor
 
 
 def create_idea(db: Session, ctx: OrgContext, values: dict[str, Any]) -> Idea:
@@ -320,6 +337,16 @@ def create_idea(db: Session, ctx: OrgContext, values: dict[str, Any]) -> Idea:
     if unknown:
         raise ValueError(f"Not settable: {sorted(unknown)}")
     currency = values.get("currency") or ctx.organisation.currency
+    # Locked so that parallel requests cannot pass the daily limit together.
+    lock_organisation(db, ctx.organisation)
+    enforce_limit(
+        db,
+        Idea.created_at,
+        Idea.organisation_id == ctx.organisation_id,
+        limit=DAILY_IDEA_LIMIT,
+        period=timedelta(days=1),
+        rule="Your organisation has added as many ideas as are allowed in one day.",
+    )
     idea = Idea(
         organisation_id=ctx.organisation_id,
         currency=currency,
@@ -378,24 +405,23 @@ def update_idea(db: Session, ctx: OrgContext, idea_id: uuid.UUID, changes: dict[
         investment=idea.investment_minor,
         expected_value=idea.expected_value_minor,
     )
+    if currency != idea.currency:
+        # Keep the amounts' value; re-encode them in the new currency's minor units.
+        for field, column in MONEY_COLUMNS:
+            if field not in changes and getattr(idea, column) is not None:
+                changes[field] = to_major_units(getattr(idea, column), idea.currency)
+    # Every amount is checked before anything changes, so a refused one changes nothing.
+    amounts = {
+        column: _money_minor(changes[field], currency, field)
+        for field, column in MONEY_COLUMNS
+        if field in changes
+    }
     for field in TEXT_FIELDS:
         if field in changes:
             setattr(idea, field, changes[field])
-    if currency != idea.currency:
-        # Keep the amounts' value; re-encode them in the new currency's minor units.
-        for field, column in (
-            ("investment", "investment_minor"),
-            ("expected_value", "expected_value_minor"),
-        ):
-            if field not in changes and getattr(idea, column) is not None:
-                changes[field] = to_major_units(getattr(idea, column), idea.currency)
-        idea.currency = currency
-    for field, column in (
-        ("investment", "investment_minor"),
-        ("expected_value", "expected_value_minor"),
-    ):
-        if field in changes:
-            setattr(idea, column, _money_minor(changes[field], currency, field))
+    idea.currency = currency
+    for column, minor in amounts.items():
+        setattr(idea, column, minor)
     after = {field: getattr(idea, field) for field in TEXT_FIELDS}
     after.update(
         currency=idea.currency,
