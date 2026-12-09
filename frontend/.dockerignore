@@ -7,5 +7,5 @@ npm-debug.log*
 .env*
 Dockerfile
 .dockerignore
-AGENTS.md
-CLAUDE.md
+# Notes for people and tools, not needed to build or run the site.
+*.md
