@@ -15,6 +15,8 @@ class WeightOut(BaseModel):
     name: str
     order: int
     category: str
+    # The category's name as the book writes it ("Customer-Facing Innovation").
+    category_name: str
     weight: str  # decimal string, e.g. "1" or "2.5"
 
 

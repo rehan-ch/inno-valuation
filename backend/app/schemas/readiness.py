@@ -68,6 +68,9 @@ class AssessmentSummaryOut(BaseModel):
     # The caller's own progress; null when the caller does not answer (investor, consultant).
     my_status: MyStatus | None
     total: int | None
+    # The highest possible total on this question set version (spec 2.3: 300); null when
+    # this server does not have that version.
+    total_maximum: int | None
     band_name: str | None
 
 

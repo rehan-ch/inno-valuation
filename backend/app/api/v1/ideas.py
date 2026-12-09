@@ -24,9 +24,10 @@ from app.schemas.ideas import (
     IqStrengthOut,
     ReviewIn,
 )
+from app.scoring.errors import ScoringError
 from app.scoring.iq import iq_level, iq_maximum
 from app.scoring.priorities import strengths
-from app.scoring.question_set import QuestionSet
+from app.scoring.question_set import QuestionSet, question_set_for
 from app.services import ideas, insights, weights
 
 router = APIRouter(prefix="/ideas", tags=["ideas"])
@@ -38,6 +39,13 @@ _level_out = presenters.level_out
 _vfm_out = presenters.vfm_out
 
 
+def _iq_maximum(version: int) -> str | None:
+    try:
+        return str(iq_maximum(question_set_for(version)))
+    except ScoringError:
+        return None
+
+
 def _brief(db: Session, assessment: IqAssessment, run: AiRun | None) -> AssessmentBriefOut:
     return AssessmentBriefOut(
         id=assessment.id,
@@ -45,6 +53,7 @@ def _brief(db: Session, assessment: IqAssessment, run: AiRun | None) -> Assessme
         proposal_status=ideas.proposal_status(db, assessment, run),
         sample=ideas.is_sample(run),
         iq=_text(assessment.iq),
+        iq_maximum=_iq_maximum(assessment.question_set_version),
         vfm_per_point=_text(assessment.vfm_per_point),
         currency=assessment.currency,
         requested_at=assessment.created_at,

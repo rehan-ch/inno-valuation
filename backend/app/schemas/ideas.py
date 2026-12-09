@@ -88,6 +88,9 @@ class AssessmentBriefOut(BaseModel):
     # The proposal came from the development stand-in, not a real model.
     sample: bool
     iq: str | None
+    # The highest possible IQ on this question set version (spec 3.2: 100); null when this
+    # server does not have that version.
+    iq_maximum: str | None
     vfm_per_point: str | None
     currency: str | None
     requested_at: datetime

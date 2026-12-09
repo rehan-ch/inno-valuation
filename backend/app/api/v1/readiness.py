@@ -40,7 +40,7 @@ from app.schemas.readiness import (
 from app.scoring.categories import readiness_category_maximum
 from app.scoring.errors import ScoringError
 from app.scoring.priorities import strengths
-from app.scoring.question_set import QUESTION_SET, question_set_for
+from app.scoring.question_set import QUESTION_SET, QuestionSet, question_set_for
 from app.services import explanations, insights, readiness
 
 router = APIRouter(prefix="/readiness", tags=["readiness"])
@@ -63,15 +63,18 @@ def _my_status(ctx: OrgContext, own: ReadinessResponse | None) -> MyStatus | Non
 def _summary(
     ctx: OrgContext, assessment: ReadinessAssessment, overview: readiness.Overview
 ) -> AssessmentSummaryOut:
+    # A list row needs no question text, so an assessment on a question set version this
+    # server does not have still lists; only its band name and maximum are left blank.
+    try:
+        question_set: QuestionSet | None = question_set_for(assessment.question_set_version)
+    except ScoringError:
+        question_set = None
     band_name = None
-    if overview.result is not None:
-        # A list row needs no question text, so an assessment on a question set version
-        # this server does not have still lists; only its band name is left blank.
-        try:
-            bands = question_set_for(assessment.question_set_version).readiness_bands
-        except ScoringError:
-            bands = ()
-        band_name = next((b.name for b in bands if b.key == overview.result.band_key), None)
+    if overview.result is not None and question_set is not None:
+        band_name = next(
+            (b.name for b in question_set.readiness_bands if b.key == overview.result.band_key),
+            None,
+        )
     return AssessmentSummaryOut(
         id=assessment.id,
         status=assessment.status,
@@ -83,6 +86,7 @@ def _summary(
         submitted_count=overview.submitted_count,
         my_status=_my_status(ctx, overview.own),
         total=overview.result.total if overview.result else None,
+        total_maximum=question_set.total_max if question_set is not None else None,
         band_name=band_name,
     )
 

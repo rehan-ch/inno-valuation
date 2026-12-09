@@ -225,6 +225,7 @@
 
 <section>
   <h2>Focus first</h2>
+  {# PROVISIONAL: see open-questions Q23 (importance breaks ties for the IQ list only). #}
   <p class="muted small">The lowest-scoring dimensions, with the next steps from the method, as written.{% if not readiness and result.custom_weights %} Where scores tie, the more important dimension comes first, as set in the organisation's dimension importance. Importance never changes a score or the IQ.{% endif %}</p>
   <div class="list">
   {% for priority in result.priorities %}
@@ -239,7 +240,7 @@
 {% if result.strengths %}
 <section>
   <h2>Strengths</h2>
-  <p class="muted small">The dimensions that score above every priority.</p>
+  <p class="muted small">The highest-scoring dimensions (up to three), each scoring above every priority.</p>
   <div class="list">
   {% for strength in result.strengths %}
     <div><p class="row"><strong>{{ strength.name }}</strong><span class="num">{{ strength.score }} / {{ strength.maximum }}{% if not readiness %} · {{ strength.level_name }}{% endif %}</span></p></div>

@@ -43,6 +43,7 @@ def _weights_out(db: Session, ctx: OrgContext) -> WeightsOut:
                 name=d.name,
                 order=d.order,
                 category=d.category,
+                category_name=QUESTION_SET.category(d.category).name,
                 weight=str(current[d.key]),
             )
             for d in QUESTION_SET.dimensions

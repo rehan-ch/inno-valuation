@@ -76,6 +76,7 @@ def _radius_at(value: float, maximum: float) -> float:
 def fill_of(segment: Mapping[str, Any], level_count: int) -> str:
     """A segment's colour: its level's place on the one-hue ramp, or the one colour when
     the scale has no levels. Chosen by position, so no level is known by name here."""
+    # PROVISIONAL: see open-questions Q4 (readiness has no levels, so one colour).
     level = segment.get("level")
     if not level or level_count == 0:
         return PRIMARY
