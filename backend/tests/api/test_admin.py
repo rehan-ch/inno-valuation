@@ -7,12 +7,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from kombu.exceptions import OperationalError as BrokerError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import platform_admins
 from app.api.v1 import admin as admin_routes
 from app.emails.backends import MemoryEmailBackend
+from app.jobs.tasks import emails as email_tasks
 from app.models import AuditEvent, Report, User
 from app.models.enums import (
     AdviceSubject,
@@ -401,6 +403,21 @@ def test_a_test_email_goes_to_the_admin_only_and_is_limited(
     assert "test email" in outbox.outbox[0].text
     refused = client.post(f"{ADMIN}/test-email", headers=csrf(client))
     assert refused.status_code == 429
+
+
+def test_a_test_email_the_queue_cannot_take_is_not_on_record(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broker_down(*args: object) -> None:
+        raise BrokerError("connection refused")
+
+    monkeypatch.setattr(email_tasks.send_test_email, "delay", broker_down)
+    _admin(client, email="staff@example.com")
+    response = client.post(f"{ADMIN}/test-email", headers=csrf(client))
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "queue_unavailable"
+    sent = select(AuditEvent).where(AuditEvent.action == AuditAction.TEST_EMAIL_SENT.value)
+    assert db.scalars(sent).all() == []
 
 
 # The platform's own trail

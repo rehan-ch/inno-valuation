@@ -20,6 +20,7 @@ from app.ai.client import is_offline
 from app.api.v1.advice import advice_out
 from app.api.v1.ideas import assessment_out
 from app.api.v1.readiness import result_out
+from app.core.csrf import refuse_cross_site
 from app.core.deps import get_db, require_permission
 from app.core.errors import AppError
 from app.core.permissions import OrgContext, Permission
@@ -153,6 +154,7 @@ def request_readiness_report(
 
 @router.get(
     READINESS + "/{report_id}/file",
+    dependencies=[Depends(refuse_cross_site)],
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
@@ -212,6 +214,7 @@ def request_iq_report(
 
 @router.get(
     IQ + "/{report_id}/file",
+    dependencies=[Depends(refuse_cross_site)],
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
