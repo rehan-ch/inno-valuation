@@ -28,7 +28,12 @@ def _refusal(
         _env_file=None,
         environment=environment,
         secret_key=STRONG_KEY,
-        frontend_origin="https://app.example.com",
+        # Development and test refuse a public site's address.
+        frontend_origin=(
+            "https://app.example.com"
+            if environment in ("staging", "production")
+            else "http://localhost:3000"
+        ),
         database_url=database_url,
     )
 

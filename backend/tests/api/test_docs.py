@@ -16,7 +16,10 @@ def _client_for(environment: Environment, monkeypatch: pytest.MonkeyPatch) -> Te
         _env_file=None,
         environment=environment,
         secret_key=STRONG_KEY,
-        frontend_origin=LIVE_ORIGIN,
+        # Development and test refuse a public site's address.
+        frontend_origin=(
+            LIVE_ORIGIN if environment in ("staging", "production") else "http://localhost:3000"
+        ),
     )
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     return TestClient(main.create_app())
