@@ -12,11 +12,13 @@ from typing import Any
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.core.errors import AppError
+from app.core.permissions import OrgContext, OrgRole
 from app.models import AuditEvent, IqAssessment, IqDimensionScore, Organisation, User
-from app.models.enums import MembershipRole
+from app.models.enums import MembershipRole, OrganisationStatus
 from app.scoring.question_set import QUESTION_SET
 from app.services import ideas as ideas_service
 from app.services.audit import AuditAction
@@ -580,3 +582,21 @@ def test_an_organisation_adds_a_limited_number_of_ideas_a_day(
     refused = _create(client)
     assert refused.status_code == 429
     assert "as many ideas as are allowed in one day" in refused.json()["error"]["message"]
+
+
+def test_an_idea_is_not_added_to_an_organisation_archived_while_the_request_waited(
+    db: Session,
+) -> None:
+    """The request's context was read before the archive; the check under the lock is not."""
+    owner, org = member(MembershipRole.OWNER)
+    ctx = OrgContext(user=owner, organisation=org, role=OrgRole.OWNER)
+    db.execute(
+        update(Organisation)
+        .where(Organisation.id == org.id)
+        .values(status=OrganisationStatus.ARCHIVED)
+        .execution_options(synchronize_session=False)
+    )
+    assert not ctx.is_archived  # what the request saw
+    with pytest.raises(AppError) as refused:
+        ideas_service.create_idea(db, ctx, {"title": "Late idea"})
+    assert refused.value.code == "organisation_archived"

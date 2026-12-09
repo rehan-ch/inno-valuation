@@ -51,6 +51,15 @@ def require_trusted_origin(request: Request) -> None:
         raise csrf_failed()
 
 
+def refuse_cross_site(request: Request) -> None:
+    """For a GET that leaves an activity-log entry (a PDF download, the activity-log
+    export): the session cookie is SameSite=Lax, so a page on another site could open the
+    address as a top-level navigation and put the entry in the visitor's name. Browsers say
+    where a request came from in ``Sec-Fetch-Site``; scripts send none and pass."""
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise csrf_failed()
+
+
 def csrf_valid(request: Request, claims: SessionClaims) -> bool:
     """True for safe methods, or when header, cookie and session token all match."""
     if request.method not in UNSAFE_METHODS:

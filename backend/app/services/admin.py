@@ -11,6 +11,7 @@ Every change writes an audit event with the admin as the actor. Archiving an org
 also appears in that organisation's own activity log, so its owners see it.
 """
 
+import logging
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 import redis
+from kombu.exceptions import OperationalError as BrokerError
 from sqlalchemy import ColumnElement, String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -49,6 +51,13 @@ from app.scoring.question_set import QUESTION_SET, load_registry
 from app.services import audit_log, users
 from app.services.audit import AuditAction, record
 from app.services.organisations import enforce_limit
+
+logger = logging.getLogger(__name__)
+
+# How the admin panel locks an account it changes: FOR NO KEY UPDATE. An audit event's
+# foreign key to its actor takes KEY SHARE on the actor's row, which FOR UPDATE would block,
+# so two admins changing each other's accounts at once could deadlock.
+NO_KEY_UPDATE: Final = {"key_share": True}
 
 PAGE_SIZE: Final = 25
 MAX_PAGE_SIZE: Final = 100
@@ -146,7 +155,7 @@ def user_memberships(db: Session, user: User) -> list[Membership]:
 
 def disable_account(db: Session, admin: User, user_id: uuid.UUID) -> User:
     """Stop an account from signing in and end its sessions at once. Commits."""
-    user = db.get(User, user_id, with_for_update=True)
+    user = db.get(User, user_id, with_for_update=NO_KEY_UPDATE)
     if user is None:
         raise AppError("not_found", "Account not found.", 404)
     if user.id == admin.id:
@@ -160,7 +169,7 @@ def disable_account(db: Session, admin: User, user_id: uuid.UUID) -> User:
 
 def enable_account(db: Session, admin: User, user_id: uuid.UUID) -> User:
     """Let a disabled account sign in again. Its old sessions stay ended. Commits."""
-    user = db.get(User, user_id, with_for_update=True)
+    user = db.get(User, user_id, with_for_update=NO_KEY_UPDATE)
     if user is None:
         raise AppError("not_found", "Account not found.", 404)
     if not user.is_active:
@@ -594,7 +603,7 @@ def send_test_email(db: Session, admin: User) -> None:
     At most ``TEST_EMAILS_PER_HOUR`` an hour per admin. Commits, then queues."""
     from app.jobs.tasks.emails import send_test_email as task  # noqa: PLC0415
 
-    db.execute(select(User.id).where(User.id == admin.id).with_for_update())
+    db.execute(select(User.id).where(User.id == admin.id).with_for_update(key_share=True))
     enforce_limit(
         db,
         AuditEvent.created_at,
@@ -609,7 +618,19 @@ def send_test_email(db: Session, admin: User) -> None:
         db, AuditAction.TEST_EMAIL_SENT, actor=admin, target_type="user", target_id=admin.id
     )
     db.commit()
-    task.delay(str(admin.id), str(event.id))
+    try:
+        task.delay(str(admin.id), str(event.id))
+    except BrokerError as error:
+        # Nothing was sent, so the trail must not say so and the hourly count must not grow.
+        logger.exception("Could not queue the test email for user %s", admin.id)
+        db.delete(event)
+        db.commit()
+        raise AppError(
+            "queue_unavailable",
+            "The email could not be queued: the job queue is not reachable. "
+            "See the queue and worker checks above.",
+            503,
+        ) from error
 
 
 # The platform's own trail

@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.core.csrf import refuse_cross_site
 from app.core.deps import get_db, require_permission
 from app.core.permissions import OrgContext, Permission
 from app.schemas.audit import (
@@ -95,7 +96,12 @@ def _cell(value: object) -> str:
     return f"'{text}" if text.startswith(_FORMULA_STARTS) else text
 
 
-@router.get("/export", status_code=status.HTTP_200_OK, response_class=Response)
+@router.get(
+    "/export",
+    dependencies=[Depends(refuse_cross_site)],
+    status_code=status.HTTP_200_OK,
+    response_class=Response,
+)
 def export_events(
     action: Action = None,
     actor_id: uuid.UUID | None = None,

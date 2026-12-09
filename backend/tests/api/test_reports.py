@@ -354,6 +354,11 @@ def test_a_consultant_downloads_and_never_makes(client: TestClient, db: Session)
     assert (event.organisation_id, event.actor_user_id) == (org.id, consultant.id)
     assert event.details["report_id"] == made["id"]
     assert event.details["version"] == made["version"]
+    # Another site cannot start a download, and with it an entry, in the visitor's name.
+    cross = client.get(f"{url}/{made['id']}/file", headers={"Sec-Fetch-Site": "cross-site"})
+    assert cross.status_code == 403
+    downloads = select(AuditEvent).where(AuditEvent.action == AuditAction.REPORT_DOWNLOADED.value)
+    assert len(db.scalars(downloads).all()) == 1
 
 
 def test_another_organisation_sees_and_downloads_nothing(

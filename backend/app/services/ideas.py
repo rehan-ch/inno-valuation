@@ -39,8 +39,8 @@ from app.core.currencies import to_major_units, to_minor_units
 from app.core.errors import AppError
 from app.core.permissions import OrgContext, OrgRole, Permission, has_permission
 from app.jobs.tasks.ai import run_ai
-from app.models import AiRun, Idea, IqAssessment, IqDimensionScore, User
-from app.models.enums import AiRunStatus, IdeaStatus, IqAssessmentStatus
+from app.models import AiRun, Idea, IqAssessment, IqDimensionScore, Organisation, User
+from app.models.enums import AiRunStatus, IdeaStatus, IqAssessmentStatus, OrganisationStatus
 from app.scoring import categories, iq, priorities, vfm
 from app.scoring.errors import ScoringError
 from app.scoring.question_set import QUESTION_SET, QuestionSet, question_set_for
@@ -337,8 +337,14 @@ def create_idea(db: Session, ctx: OrgContext, values: dict[str, Any]) -> Idea:
     if unknown:
         raise ValueError(f"Not settable: {sorted(unknown)}")
     currency = values.get("currency") or ctx.organisation.currency
-    # Locked so that parallel requests cannot pass the daily limit together.
+    # Locked so that parallel requests cannot pass the daily limit together, and read
+    # again under the lock: an archive that finished while this request waited still counts.
     lock_organisation(db, ctx.organisation)
+    status = db.scalar(select(Organisation.status).where(Organisation.id == ctx.organisation_id))
+    if status is OrganisationStatus.ARCHIVED:
+        raise AppError(
+            "organisation_archived", "This organisation is archived and cannot be changed.", 403
+        )
     enforce_limit(
         db,
         Idea.created_at,
