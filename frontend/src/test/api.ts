@@ -95,6 +95,7 @@ export function fakeMe(overrides: Partial<MeOut> = {}): MeOut {
       },
     ],
     consultant_organisations: [],
+    is_platform_admin: false,
     ai_enabled: true,
     ...overrides,
   };
@@ -192,6 +193,7 @@ export function fakeAssessmentSummary(
     submitted_count: 0,
     my_status: "not_started",
     total: null,
+    total_maximum: 300,
     band_name: null,
     ...overrides,
   };
@@ -442,6 +444,12 @@ const ALL_DIMENSIONS: [string, string, string][] = [
   ["financial_imperative", "Financial Imperative", "strategic"],
 ];
 
+const CATEGORY_NAMES: Record<string, string> = {
+  customer_facing: "Customer-Facing Innovation",
+  process: "Process Innovation",
+  strategic: "Strategic Innovation",
+};
+
 /** Every dimension counting equally, unless `weights` says otherwise for some keys. */
 export function fakeWeights(
   weights: Record<string, string> = {},
@@ -454,6 +462,7 @@ export function fakeWeights(
       name,
       order: i + 1,
       category,
+      category_name: CATEGORY_NAMES[category] ?? category,
       weight: weights[key] ?? "1",
     })),
     custom: Object.values(weights).some((w) => w !== "1"),

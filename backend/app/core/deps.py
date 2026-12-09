@@ -35,6 +35,7 @@ __all__ = [
     "current_session",
     "current_user",
     "get_db",
+    "platform_admin",
     "require_permission",
     "require_role",
     "session_if_csrf_valid",
@@ -82,6 +83,14 @@ def session_if_csrf_valid(request: Request, db: Session = Depends(get_db)) -> Au
 
 
 def current_user(auth: AuthContext = Depends(current_session)) -> User:
+    return auth.user
+
+
+def platform_admin(auth: AuthContext = Depends(current_session)) -> User:
+    """The signed-in user, who must be platform staff (``users.is_platform_admin``). Anyone
+    else gets 404, as if the admin routes did not exist."""
+    if not auth.user.is_platform_admin:
+        raise AppError("not_found", "Not found.", 404)
     return auth.user
 
 

@@ -59,6 +59,8 @@ REPORT_SUBJECTS: Final[dict[ReportEmail, str]] = {
     ReportEmail.REPORT_READY: f"Your {PRODUCT_NAME} report is ready",
 }
 
+TEST_EMAIL_SUBJECT: Final = f"{PRODUCT_NAME} test email"
+
 # How a role reads in a sentence: "join ... as a committee member".
 ROLE_PHRASES: Final[dict[str, str]] = {
     "owner": "an owner",
@@ -183,6 +185,11 @@ def render_report_ready(
         organisation=organisation_name,
         report=kind,
     )
+
+
+def render_test_email(*, to: str, origin: str) -> EmailMessage:
+    """Sent by a platform admin to their own address, to prove that email is delivered."""
+    return _render("test_email", TEST_EMAIL_SUBJECT, to=to, link=frontend_link(origin, "/admin"))
 
 
 def _single_line(value: str) -> str:

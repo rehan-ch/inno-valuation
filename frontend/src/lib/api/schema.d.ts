@@ -4,6 +4,257 @@
  */
 
 export interface paths {
+    "/api/v1/admin/ai-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Usage
+         * @description AI runs, tokens and cost over the last ``days`` days (UTC).
+         */
+        get: operations["ai_usage_api_v1_admin_ai_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit
+         * @description The platform's own trail, newest first: sign-ins, account changes and admin actions.
+         */
+        get: operations["audit_api_v1_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Actions */
+        get: operations["audit_actions_api_v1_admin_audit_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Organisations
+         * @description Organisations, newest first; ``q`` matches part of the name.
+         */
+        get: operations["list_organisations_api_v1_admin_organisations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organisations/{organisation_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Organisation
+         * @description Make the organisation view-only for everyone in it. Nothing is deleted.
+         */
+        post: operations["archive_organisation_api_v1_admin_organisations__organisation_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organisations/{organisation_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Organisation */
+        post: operations["restore_organisation_api_v1_admin_organisations__organisation_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description How the platform runs: its services, its size and the method version in use.
+         */
+        get: operations["overview_api_v1_admin_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Checks
+         * @description Reports asked for in the last week by status, and the latest failures.
+         */
+        get: operations["report_checks_api_v1_admin_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/test-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test Email
+         * @description Send a test email to your own address, to prove delivery works.
+         */
+        post: operations["send_test_email_api_v1_admin_test_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Users
+         * @description Accounts, newest first; ``q`` matches part of a name or an email.
+         */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User */
+        get: operations["get_user_api_v1_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable User
+         * @description Stop the account from signing in and end its sessions at once.
+         */
+        post: operations["disable_user_api_v1_admin_users__user_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable User
+         * @description Let the account sign in again. Sessions ended by disabling stay ended.
+         */
+        post: operations["enable_user_api_v1_admin_users__user_id__enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -1201,6 +1452,153 @@ export interface components {
              */
             organisation_id: string;
         };
+        /** AdminAuditActionOut */
+        AdminAuditActionOut: {
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+        };
+        /** AdminAuditEventOut */
+        AdminAuditEventOut: {
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Subject */
+            subject: string | null;
+        };
+        /** AdminAuditPageOut */
+        AdminAuditPageOut: {
+            /** Events */
+            events: components["schemas"]["AdminAuditEventOut"][];
+            /** Next Before */
+            next_before: string | null;
+        };
+        /** AdminMembershipOut */
+        AdminMembershipOut: {
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            organisation_status: components["schemas"]["OrganisationStatus"];
+            role: components["schemas"]["MembershipRole"];
+        };
+        /** AdminOrganisationOut */
+        AdminOrganisationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ideas */
+            ideas: number;
+            /** Members */
+            members: number;
+            /** Name */
+            name: string;
+            /** Readiness Results */
+            readiness_results: number;
+            status: components["schemas"]["OrganisationStatus"];
+        };
+        /** AdminOrganisationPageOut */
+        AdminOrganisationPageOut: {
+            /** Organisations */
+            organisations: components["schemas"]["AdminOrganisationOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** AdminUserDetailOut */
+        AdminUserDetailOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /** Memberships */
+            memberships: components["schemas"]["AdminMembershipOut"][];
+            /** Name */
+            name: string;
+            /** Organisations */
+            organisations: number;
+            /** Platform Admin */
+            platform_admin: boolean;
+        };
+        /** AdminUserOut */
+        AdminUserOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /** Name */
+            name: string;
+            /** Organisations */
+            organisations: number;
+            /** Platform Admin */
+            platform_admin: boolean;
+        };
+        /** AdminUserPageOut */
+        AdminUserPageOut: {
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+            /** Users */
+            users: components["schemas"]["AdminUserOut"][];
+        };
         /** AdviceOut */
         AdviceOut: {
             /**
@@ -1235,6 +1633,18 @@ export interface components {
          * @enum {string}
          */
         AdviceSubject: "readiness_result" | "iq_assessment";
+        /** AiUsageOut */
+        AiUsageOut: {
+            /** By Day */
+            by_day: components["schemas"]["UsageLineOut"][];
+            /** By Touchpoint */
+            by_touchpoint: components["schemas"]["UsageLineOut"][];
+            /** Days */
+            days: number;
+            /** Top Organisations */
+            top_organisations: components["schemas"]["UsageLineOut"][];
+            total: components["schemas"]["UsageLineOut"];
+        };
         /** AnswersIn */
         AnswersIn: {
             /** Answers */
@@ -1258,6 +1668,8 @@ export interface components {
             id: string;
             /** Iq */
             iq: string | null;
+            /** Iq Maximum */
+            iq_maximum: string | null;
             /**
              * Proposal Status
              * @enum {string}
@@ -1317,6 +1729,8 @@ export interface components {
             submitted_count: number;
             /** Total */
             total: number | null;
+            /** Total Maximum */
+            total_maximum: number | null;
         };
         /** AssessmentSummaryOut */
         AssessmentSummaryOut: {
@@ -1347,6 +1761,8 @@ export interface components {
             submitted_count: number;
             /** Total */
             total: number | null;
+            /** Total Maximum */
+            total_maximum: number | null;
         };
         /** AuditActionOut */
         AuditActionOut: {
@@ -1446,6 +1862,15 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Detail */
+            detail: string;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
         };
         /** CompassCategoryOut */
         CompassCategoryOut: {
@@ -1911,6 +2336,28 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "ready" | "failed";
+        };
+        /** FailedReportOut */
+        FailedReportOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
         };
         /** GapActionsOut */
         GapActionsOut: {
@@ -2456,6 +2903,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Platform Admin */
+            is_platform_admin: boolean;
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
             /** Name */
@@ -2518,6 +2967,15 @@ export interface components {
         MessageOut: {
             /** Message */
             message: string;
+        };
+        /** MethodOut */
+        MethodOut: {
+            /** Question Sets */
+            question_sets: components["schemas"]["QuestionSetVersionOut"][];
+            /** Report Template Version */
+            report_template_version: number;
+            /** Touchpoints */
+            touchpoints: components["schemas"]["TouchpointVersionOut"][];
         };
         /**
          * OrgRole
@@ -2621,6 +3079,17 @@ export interface components {
             /** Website */
             website?: string | null;
         };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Environment */
+            environment: string;
+            method: components["schemas"]["MethodOut"];
+            totals: components["schemas"]["TotalsOut"];
+            /** Version */
+            version: string;
+        };
         /** ParticipantOut */
         ParticipantOut: {
             /** Answered */
@@ -2721,6 +3190,17 @@ export interface components {
             /** Dimensions */
             dimensions: components["schemas"]["DimensionOut"][];
             scale: components["schemas"]["ScaleOut"];
+            /** Version */
+            version: number;
+        };
+        /** QuestionSetVersionOut */
+        QuestionSetVersionOut: {
+            /** Current */
+            current: boolean;
+            /** Dimensions */
+            dimensions: number;
+            /** Questions */
+            questions: number;
             /** Version */
             version: number;
         };
@@ -2831,6 +3311,21 @@ export interface components {
             usage: components["schemas"]["UsageOut"] | null;
             /** Version */
             version: number | null;
+        };
+        /** ReportChecksOut */
+        ReportChecksOut: {
+            /** Days */
+            days: number;
+            /** Failed */
+            failed: number;
+            /** Failures */
+            failures: components["schemas"]["FailedReportOut"][];
+            /** Queued */
+            queued: number;
+            /** Ready */
+            ready: number;
+            /** Rendering */
+            rendering: number;
         };
         /**
          * ReportOut
@@ -3064,6 +3559,44 @@ export interface components {
             question_set_version: number;
             readiness: components["schemas"]["TargetScaleOut"];
         };
+        /** TotalsOut */
+        TotalsOut: {
+            /** Active Users */
+            active_users: number;
+            /** Ai Cost Usd Last 30 Days */
+            ai_cost_usd_last_30_days: string;
+            /** Ai Runs Last Day */
+            ai_runs_last_day: number;
+            /** Archived Organisations */
+            archived_organisations: number;
+            /** Confirmed Iq Assessments */
+            confirmed_iq_assessments: number;
+            /** Ideas */
+            ideas: number;
+            /** Organisations */
+            organisations: number;
+            /** Platform Admins */
+            platform_admins: number;
+            /** Readiness Results */
+            readiness_results: number;
+            /** Reports Ready */
+            reports_ready: number;
+            /** Unverified Users */
+            unverified_users: number;
+            /** Users */
+            users: number;
+        };
+        /** TouchpointVersionOut */
+        TouchpointVersionOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+        };
         /**
          * TrendPointOut
          * @description One earlier or current score of a dimension, with its change from the result before
@@ -3088,6 +3621,23 @@ export interface components {
             maximum: number;
             /** Score */
             score: number;
+        };
+        /** UsageLineOut */
+        UsageLineOut: {
+            /** Cost Usd */
+            cost_usd: string;
+            /** Failed */
+            failed: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Runs */
+            runs: number;
         };
         /**
          * UsageOut
@@ -3151,6 +3701,8 @@ export interface components {
         WeightOut: {
             /** Category */
             category: string;
+            /** Category Name */
+            category_name: string;
             /** Key */
             key: string;
             /** Name */
@@ -3216,6 +3768,372 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_usage_api_v1_admin_ai_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_api_v1_admin_audit_get: {
+        parameters: {
+            query?: {
+                action?: string | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_actions_api_v1_admin_audit_actions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditActionOut"][];
+                };
+            };
+        };
+    };
+    list_organisations_api_v1_admin_organisations_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: components["schemas"]["OrganisationStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisationPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_organisation_api_v1_admin_organisations__organisation_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_organisation_api_v1_admin_organisations__organisation_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganisationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_admin_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+        };
+    };
+    report_checks_api_v1_admin_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportChecksOut"];
+                };
+            };
+        };
+    };
+    send_test_email_api_v1_admin_test_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_api_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_user_api_v1_admin_users__user_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enable_user_api_v1_admin_users__user_id__enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_events_api_v1_audit_get: {
         parameters: {
             query?: {

@@ -16,6 +16,373 @@
         "title": "ActiveOrganisationIn",
         "type": "object"
       },
+      "AdminAuditActionOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "label"
+        ],
+        "title": "AdminAuditActionOut",
+        "type": "object"
+      },
+      "AdminAuditEventOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "action_label": {
+            "title": "Action Label",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "action",
+          "action_label",
+          "actor",
+          "subject"
+        ],
+        "title": "AdminAuditEventOut",
+        "type": "object"
+      },
+      "AdminAuditPageOut": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAuditEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "events",
+          "next_before"
+        ],
+        "title": "AdminAuditPageOut",
+        "type": "object"
+      },
+      "AdminMembershipOut": {
+        "properties": {
+          "organisation_id": {
+            "format": "uuid",
+            "title": "Organisation Id",
+            "type": "string"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          },
+          "organisation_status": {
+            "$ref": "#/components/schemas/OrganisationStatus"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MembershipRole"
+          }
+        },
+        "required": [
+          "organisation_id",
+          "organisation_name",
+          "organisation_status",
+          "role"
+        ],
+        "title": "AdminMembershipOut",
+        "type": "object"
+      },
+      "AdminOrganisationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ideas": {
+            "title": "Ideas",
+            "type": "integer"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "readiness_results": {
+            "title": "Readiness Results",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrganisationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "created_at",
+          "members",
+          "readiness_results",
+          "ideas"
+        ],
+        "title": "AdminOrganisationOut",
+        "type": "object"
+      },
+      "AdminOrganisationPageOut": {
+        "properties": {
+          "organisations": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrganisationOut"
+            },
+            "title": "Organisations",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "organisations"
+        ],
+        "title": "AdminOrganisationPageOut",
+        "type": "object"
+      },
+      "AdminUserDetailOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMembershipOut"
+            },
+            "title": "Memberships",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "organisations": {
+            "title": "Organisations",
+            "type": "integer"
+          },
+          "platform_admin": {
+            "title": "Platform Admin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "email_verified",
+          "active",
+          "platform_admin",
+          "created_at",
+          "last_sign_in_at",
+          "organisations",
+          "memberships"
+        ],
+        "title": "AdminUserDetailOut",
+        "type": "object"
+      },
+      "AdminUserOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "organisations": {
+            "title": "Organisations",
+            "type": "integer"
+          },
+          "platform_admin": {
+            "title": "Platform Admin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "email_verified",
+          "active",
+          "platform_admin",
+          "created_at",
+          "last_sign_in_at",
+          "organisations"
+        ],
+        "title": "AdminUserOut",
+        "type": "object"
+      },
+      "AdminUserPageOut": {
+        "properties": {
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUserOut"
+            },
+            "title": "Users",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "page_size",
+          "users"
+        ],
+        "title": "AdminUserPageOut",
+        "type": "object"
+      },
       "AdviceOut": {
         "properties": {
           "assessment_id": {
@@ -101,6 +468,47 @@
         "title": "AdviceSubject",
         "type": "string"
       },
+      "AiUsageOut": {
+        "properties": {
+          "by_day": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLineOut"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
+          "by_touchpoint": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLineOut"
+            },
+            "title": "By Touchpoint",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "top_organisations": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLineOut"
+            },
+            "title": "Top Organisations",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageLineOut"
+          }
+        },
+        "required": [
+          "days",
+          "total",
+          "by_day",
+          "by_touchpoint",
+          "top_organisations"
+        ],
+        "title": "AiUsageOut",
+        "type": "object"
+      },
       "AnswersIn": {
         "additionalProperties": false,
         "properties": {
@@ -168,6 +576,17 @@
             ],
             "title": "Iq"
           },
+          "iq_maximum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iq Maximum"
+          },
           "proposal_status": {
             "enum": [
               "pending",
@@ -207,6 +626,7 @@
           "proposal_status",
           "sample",
           "iq",
+          "iq_maximum",
           "vfm_per_point",
           "currency",
           "requested_at",
@@ -362,6 +782,17 @@
               }
             ],
             "title": "Total"
+          },
+          "total_maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Maximum"
           }
         },
         "required": [
@@ -375,6 +806,7 @@
           "submitted_count",
           "my_status",
           "total",
+          "total_maximum",
           "band_name",
           "my_answers",
           "my_submitted_at",
@@ -481,6 +913,17 @@
               }
             ],
             "title": "Total"
+          },
+          "total_maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Maximum"
           }
         },
         "required": [
@@ -494,6 +937,7 @@
           "submitted_count",
           "my_status",
           "total",
+          "total_maximum",
           "band_name"
         ],
         "title": "AssessmentSummaryOut",
@@ -787,6 +1231,29 @@
           "new_password"
         ],
         "title": "ChangePasswordIn",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "ok",
+          "detail"
+        ],
+        "title": "CheckOut",
         "type": "object"
       },
       "CompassCategoryOut": {
@@ -2089,6 +2556,49 @@
           "created_at"
         ],
         "title": "ExplanationOut",
+        "type": "object"
+      },
+      "FailedReportOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "organisation_id": {
+            "format": "uuid",
+            "title": "Organisation Id",
+            "type": "string"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organisation_id",
+          "organisation_name",
+          "created_at",
+          "error"
+        ],
+        "title": "FailedReportOut",
         "type": "object"
       },
       "GapActionsOut": {
@@ -3732,6 +4242,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_platform_admin": {
+            "title": "Is Platform Admin",
+            "type": "boolean"
+          },
           "memberships": {
             "items": {
               "$ref": "#/components/schemas/MembershipOut"
@@ -3752,6 +4266,7 @@
           "active_organisation_id",
           "memberships",
           "consultant_organisations",
+          "is_platform_admin",
           "ai_enabled"
         ],
         "title": "MeOut",
@@ -3876,6 +4391,35 @@
           "message"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "MethodOut": {
+        "properties": {
+          "question_sets": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionSetVersionOut"
+            },
+            "title": "Question Sets",
+            "type": "array"
+          },
+          "report_template_version": {
+            "title": "Report Template Version",
+            "type": "integer"
+          },
+          "touchpoints": {
+            "items": {
+              "$ref": "#/components/schemas/TouchpointVersionOut"
+            },
+            "title": "Touchpoints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question_sets",
+          "touchpoints",
+          "report_template_version"
+        ],
+        "title": "MethodOut",
         "type": "object"
       },
       "OrgRole": {
@@ -4317,6 +4861,40 @@
         "title": "OrganisationUpdateIn",
         "type": "object"
       },
+      "OverviewOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/MethodOut"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "version",
+          "checks",
+          "totals",
+          "method"
+        ],
+        "title": "OverviewOut",
+        "type": "object"
+      },
       "ParticipantOut": {
         "properties": {
           "answered": {
@@ -4626,6 +5204,34 @@
         "title": "QuestionSetOut",
         "type": "object"
       },
+      "QuestionSetVersionOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "dimensions": {
+            "title": "Dimensions",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "dimensions",
+          "questions",
+          "current"
+        ],
+        "title": "QuestionSetVersionOut",
+        "type": "object"
+      },
       "ReadinessHeadlineOut": {
         "description": "The organisation's latest final readiness result.",
         "properties": {
@@ -4924,6 +5530,47 @@
           "items"
         ],
         "title": "RecommendationsOut",
+        "type": "object"
+      },
+      "ReportChecksOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/FailedReportOut"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "rendering": {
+            "title": "Rendering",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "queued",
+          "rendering",
+          "ready",
+          "failed",
+          "failures"
+        ],
+        "title": "ReportChecksOut",
         "type": "object"
       },
       "ReportOut": {
@@ -5520,6 +6167,102 @@
         "title": "TargetsOut",
         "type": "object"
       },
+      "TotalsOut": {
+        "properties": {
+          "active_users": {
+            "title": "Active Users",
+            "type": "integer"
+          },
+          "ai_cost_usd_last_30_days": {
+            "title": "Ai Cost Usd Last 30 Days",
+            "type": "string"
+          },
+          "ai_runs_last_day": {
+            "title": "Ai Runs Last Day",
+            "type": "integer"
+          },
+          "archived_organisations": {
+            "title": "Archived Organisations",
+            "type": "integer"
+          },
+          "confirmed_iq_assessments": {
+            "title": "Confirmed Iq Assessments",
+            "type": "integer"
+          },
+          "ideas": {
+            "title": "Ideas",
+            "type": "integer"
+          },
+          "organisations": {
+            "title": "Organisations",
+            "type": "integer"
+          },
+          "platform_admins": {
+            "title": "Platform Admins",
+            "type": "integer"
+          },
+          "readiness_results": {
+            "title": "Readiness Results",
+            "type": "integer"
+          },
+          "reports_ready": {
+            "title": "Reports Ready",
+            "type": "integer"
+          },
+          "unverified_users": {
+            "title": "Unverified Users",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "active_users",
+          "unverified_users",
+          "platform_admins",
+          "organisations",
+          "archived_organisations",
+          "readiness_results",
+          "ideas",
+          "confirmed_iq_assessments",
+          "reports_ready",
+          "ai_runs_last_day",
+          "ai_cost_usd_last_30_days"
+        ],
+        "title": "TotalsOut",
+        "type": "object"
+      },
+      "TouchpointVersionOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "model",
+          "prompt_version",
+          "enabled"
+        ],
+        "title": "TouchpointVersionOut",
+        "type": "object"
+      },
       "TrendPointOut": {
         "description": "One earlier or current score of a dimension, with its change from the result before\nit on the same question set version (null when there is none to compare with).",
         "properties": {
@@ -5578,6 +6321,49 @@
           "direction"
         ],
         "title": "TrendPointOut",
+        "type": "object"
+      },
+      "UsageLineOut": {
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "runs",
+          "failed",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd"
+        ],
+        "title": "UsageLineOut",
         "type": "object"
       },
       "UsageOut": {
@@ -5764,6 +6550,10 @@
             "title": "Category",
             "type": "string"
           },
+          "category_name": {
+            "title": "Category Name",
+            "type": "string"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -5786,6 +6576,7 @@
           "name",
           "order",
           "category",
+          "category_name",
           "weight"
         ],
         "title": "WeightOut",
@@ -5931,6 +6722,607 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/ai-usage": {
+      "get": {
+        "description": "AI runs, tokens and cost over the last ``days`` days (UTC).",
+        "operationId": "ai_usage_api_v1_admin_ai_usage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Usage",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "description": "The platform's own trail, newest first: sign-ins, account changes and admin actions.",
+        "operationId": "audit_api_v1_admin_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuditPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/audit/actions": {
+      "get": {
+        "operationId": "audit_actions_api_v1_admin_audit_actions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminAuditActionOut"
+                  },
+                  "title": "Response Audit Actions Api V1 Admin Audit Actions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Audit Actions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/organisations": {
+      "get": {
+        "description": "Organisations, newest first; ``q`` matches part of the name.",
+        "operationId": "list_organisations_api_v1_admin_organisations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrganisationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrganisationPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Organisations",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/organisations/{organisation_id}/archive": {
+      "post": {
+        "description": "Make the organisation view-only for everyone in it. Nothing is deleted.",
+        "operationId": "archive_organisation_api_v1_admin_organisations__organisation_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrganisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Organisation",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/organisations/{organisation_id}/restore": {
+      "post": {
+        "operationId": "restore_organisation_api_v1_admin_organisations__organisation_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrganisationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Organisation",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "description": "How the platform runs: its services, its size and the method version in use.",
+        "operationId": "overview_api_v1_admin_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/reports": {
+      "get": {
+        "description": "Reports asked for in the last week by status, and the latest failures.",
+        "operationId": "report_checks_api_v1_admin_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportChecksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Report Checks",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/test-email": {
+      "post": {
+        "description": "Send a test email to your own address, to prove delivery works.",
+        "operationId": "send_test_email_api_v1_admin_test_email_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Send Test Email",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "description": "Accounts, newest first; ``q`` matches part of a name or an email.",
+        "operationId": "list_users_api_v1_admin_users_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Users",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "get": {
+        "operationId": "get_user_api_v1_admin_users__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}/disable": {
+      "post": {
+        "description": "Stop the account from signing in and end its sessions at once.",
+        "operationId": "disable_user_api_v1_admin_users__user_id__disable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}/enable": {
+      "post": {
+        "description": "Let the account sign in again. Sessions ended by disabling stay ended.",
+        "operationId": "enable_user_api_v1_admin_users__user_id__enable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enable User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "description": "The organisation's recorded actions, newest first, optionally only one action or one\nperson. ``next_before`` is the cursor of the next page.",
