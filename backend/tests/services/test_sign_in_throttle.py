@@ -160,3 +160,25 @@ def test_parallel_attempts_never_pass_the_limit(db_engine: Engine, race_email: s
     assert allowed.count(True) == throttle.MAX_ATTEMPTS
     with Session(db_engine) as session:
         assert throttle.is_locked(session, race_email)
+
+
+@pytest.mark.parametrize(
+    ("address", "group"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("testclient", "testclient"),
+    ],
+)
+def test_addresses_are_counted_by_ipv6_network(address: str, group: str) -> None:
+    assert throttle.address_group(address) == group
+
+
+def test_one_ipv6_network_shares_one_count(db: Session) -> None:
+    for n in range(throttle.ADDRESS_MAX_REQUESTS):
+        assert throttle.count_address_request(db, f"2001:db8:1:2::{n + 1:x}")
+    assert not throttle.count_address_request(db, "2001:db8:1:2:ffff::9")
+    assert throttle.count_address_request(db, "2001:db8:1:3::1")

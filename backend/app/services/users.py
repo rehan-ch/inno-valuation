@@ -53,7 +53,26 @@ def list_consultant_organisations(db: Session, user: User) -> list[ConsultantGra
 
 
 def update_name(db: Session, user: User, *, name: str) -> User:
+    """Change the display name. Teams see names in their lists and activity log, so a
+    change is recorded in every organisation the person belongs to (and once for the
+    platform), with the old and new name. Commits."""
+    if name == user.name:
+        return user
+    details = {"from": user.name, "to": name}
     user.name = name
+    organisations = db.scalars(
+        select(Membership.organisation_id).where(Membership.user_id == user.id)
+    ).all()
+    for organisation_id in (None, *organisations):
+        record(
+            db,
+            AuditAction.USER_RENAMED,
+            actor=user,
+            organisation_id=organisation_id,
+            target_type="user",
+            target_id=user.id,
+            details=details,
+        )
     db.commit()
     return user
 

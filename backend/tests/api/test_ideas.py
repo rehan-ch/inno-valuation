@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.models import AuditEvent, IqAssessment, IqDimensionScore, Organisation, User
 from app.models.enums import MembershipRole
 from app.scoring.question_set import QUESTION_SET
+from app.services import ideas as ideas_service
 from app.services.audit import AuditAction
 from tests.ai.support import RecordedAiClient, fixture, recorded_replies
 from tests.api.helpers import csrf, member, signed_in
@@ -412,6 +413,21 @@ def test_money_keeps_the_currencys_decimals(client: TestClient) -> None:
     assert (whole["currency"], whole["investment"]) == ("JPY", "1235")
 
 
+def test_an_amount_too_large_to_store_is_refused(client: TestClient) -> None:
+    owner, org = member(MembershipRole.OWNER)
+    _as(client, owner, org)
+    # Four decimals make this 10**19 - 1 minor units, more than a BIGINT holds.
+    huge = _create(client, investment="999999999999999.9999", currency="CLF")
+    assert huge.status_code == 422
+    assert huge.json()["error"]["code"] == "invalid_amount"
+    # It fits in dollars, but not once re-encoded in a currency with more decimals.
+    created = _create(client, investment="999999999999999.99", expected_value=None).json()
+    moved = _patch(client, created["id"], {"currency": "CLF"})
+    assert moved.status_code == 422
+    assert moved.json()["error"]["code"] == "invalid_amount"
+    assert client.get(f"/api/v1/ideas/{created['id']}").json()["currency"] == "USD"
+
+
 def test_an_idea_being_scored_waits_before_it_can_change(client: TestClient, use_ai: UseAi) -> None:
     use_ai(*recorded_replies(GOLDEN))
     owner, org = member(MembershipRole.OWNER)
@@ -551,3 +567,16 @@ def test_an_idea_from_a_factory_without_a_creator_is_managers_only(
 def test_reading_needs_a_session(client: TestClient, path: str) -> None:
     fake = "00000000-0000-0000-0000-000000000000"
     assert client.get(BASE + path.replace("{id}", fake)).status_code == 401
+
+
+def test_an_organisation_adds_a_limited_number_of_ideas_a_day(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, org = member(MembershipRole.OWNER)
+    IdeaFactory.create_batch(2, organisation=org)
+    _as(client, owner, org)
+    monkeypatch.setattr(ideas_service, "DAILY_IDEA_LIMIT", 3)
+    assert _create(client).status_code == 201
+    refused = _create(client)
+    assert refused.status_code == 429
+    assert "as many ideas as are allowed in one day" in refused.json()["error"]["message"]

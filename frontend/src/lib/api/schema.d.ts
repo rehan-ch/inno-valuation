@@ -1639,8 +1639,12 @@ export interface components {
             by_day: components["schemas"]["UsageLineOut"][];
             /** By Touchpoint */
             by_touchpoint: components["schemas"]["UsageLineOut"][];
+            /** Daily Spend Limit Usd */
+            daily_spend_limit_usd: string;
             /** Days */
             days: number;
+            /** Spent Last 24 Hours Usd */
+            spent_last_24_hours_usd: string;
             /** Top Organisations */
             top_organisations: components["schemas"]["UsageLineOut"][];
             total: components["schemas"]["UsageLineOut"];

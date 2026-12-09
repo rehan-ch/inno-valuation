@@ -4,11 +4,12 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import Membership
+from app.models import AuditEvent, Membership
 from app.models.enums import MembershipRole
+from app.services.audit import AuditAction
 from app.services.users import disable_user
 from tests.api.helpers import csrf, member, signed_in
 from tests.factories import MembershipFactory, OrganisationFactory, verified_user
@@ -42,6 +43,21 @@ def test_update_name(client: TestClient, db: Session) -> None:
     assert response.json()["name"] == "New Name"
     db.refresh(user)
     assert user.name == "New Name"
+
+
+def test_a_name_change_is_on_record_in_every_team(client: TestClient, db: Session) -> None:
+    user, first = member(MembershipRole.MEMBER, name="Mallory")
+    second = OrganisationFactory.create()
+    MembershipFactory.create(user=user, organisation=second, role=MembershipRole.ADMIN)
+    signed_in(client, user)
+    client.patch(ME, json={"name": "Olive Owner"}, headers=csrf(client))
+    client.patch(ME, json={"name": "Olive Owner"}, headers=csrf(client))  # no change
+    events = db.scalars(
+        select(AuditEvent).where(AuditEvent.action == AuditAction.USER_RENAMED.value)
+    ).all()
+    assert {e.organisation_id for e in events} == {None, first.id, second.id}
+    assert all(e.details == {"from": "Mallory", "to": "Olive Owner"} for e in events)
+    assert all(e.actor_user_id == user.id for e in events)
 
 
 @pytest.mark.parametrize(

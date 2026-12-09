@@ -83,6 +83,11 @@ export function AdminAiUsagePage() {
               title={`USD ${state.data.total.cost_usd} in the last ${state.data.days} days`}
               description={`${state.data.total.runs} AI requests, ${state.data.total.failed} of them failed. Costs are at list prices; a failed request still counts.`}
             />
+            <p className="mt-3 text-sm text-neutral-600">
+              Last 24 hours: USD {state.data.spent_last_24_hours_usd} of the daily
+              limit of USD {state.data.daily_spend_limit_usd}. At the limit, AI
+              requests pause until older spending leaves the 24 hours.
+            </p>
           </Card>
           <Card>
             <CardHeader title="By kind of request" />

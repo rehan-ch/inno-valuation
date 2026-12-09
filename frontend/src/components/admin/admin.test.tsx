@@ -226,12 +226,17 @@ describe("admin panel", () => {
         by_day: [line("2026-12-09", "2026-12-09", "3.5000")],
         by_touchpoint: [line("propose_iq_scores", "propose iq scores", "3.0000")],
         top_organisations: [line("o1", "Big spender", "3.0000")],
+        spent_last_24_hours_usd: "3.5000",
+        daily_spend_limit_usd: "100.00",
       },
     });
     renderWithMe(<AdminAiUsagePage />, ADMIN);
     expect(await screen.findByText("USD 3.5000 in the last 30 days")).toBeInTheDocument();
     expect(screen.getByText("Big spender")).toBeInTheDocument();
     expect(screen.getByText("propose iq scores")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Last 24 hours: USD 3\.5000 of the daily limit of USD 100\.00/),
+    ).toBeInTheDocument();
   });
 
   it("lists the platform's own activity and filters it", async () => {

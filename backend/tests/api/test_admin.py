@@ -359,6 +359,9 @@ def test_ai_usage_is_counted_per_day_kind_and_organisation(client: TestClient) -
     assert usage["by_day"][0]["runs"] == 2  # today first
     assert [t["key"] for t in usage["by_touchpoint"]] == ["propose_iq_scores", "explain_question"]
     assert [o["label"] for o in usage["top_organisations"]] == ["Big spender", "Small spender"]
+    # The platform-wide daily cap, and what the last 24 hours spent against it.
+    assert usage["spent_last_24_hours_usd"] == "3.5000"
+    assert usage["daily_spend_limit_usd"] == "100.00"
     longer = client.get(f"{ADMIN}/ai-usage", params={"days": 60}).json()
     assert longer["total"]["runs"] == 3
     assert client.get(f"{ADMIN}/ai-usage", params={"days": 0}).status_code == 422

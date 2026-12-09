@@ -39,7 +39,7 @@ from app.schemas.admin import (
     UsageLineOut,
 )
 from app.schemas.common import MessageOut
-from app.services import admin, audit_log
+from app.services import admin, ai_limits, audit_log
 from app.services.admin import OrganisationRow, UsageLine
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -265,6 +265,8 @@ def ai_usage(
         by_day=[_usage_out(line) for line in usage.by_day],
         by_touchpoint=[_usage_out(line) for line in usage.by_touchpoint],
         top_organisations=[_usage_out(line) for line in usage.top_organisations],
+        spent_last_24_hours_usd=_dollars(ai_limits.platform_spend_micro_usd(db)),
+        daily_spend_limit_usd=f"{get_settings().ai_daily_spend_limit_usd:.2f}",
     )
 
 

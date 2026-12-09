@@ -43,6 +43,7 @@ Backend (every process):
 | `FRONTEND_ORIGIN` | the website's https address; the only origin CORS allows |
 | `RESEND_API_KEY`, `EMAIL_FROM` | without the key no email is sent, and the API logs an error at start |
 | `ANTHROPIC_API_KEY` | without it the AI features are hidden |
+| `AI_DAILY_SPEND_LIMIT_USD` | optional, default 100: the platform-wide daily AI spending cap; at it AI requests pause and an error is logged |
 | `FORWARDED_ALLOW_IPS` | API only: the address of the host's proxy, so the sign-in limit sees each visitor's own address |
 
 Already set in the image: `INNO_QUESTION_SET_PATH`, `FILE_STORAGE_DIR`, `PORT`.

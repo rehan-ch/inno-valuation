@@ -133,6 +133,7 @@ def export_events(
                 "Filter by action or person to export the earlier ones.",
             ]
         )
+    audit_log.record_export(db, ctx, rows=len(events), action=action, actor_id=actor_id)
     return Response(
         content=buffer.getvalue(),
         media_type="text/csv; charset=utf-8",

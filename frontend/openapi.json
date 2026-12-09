@@ -484,9 +484,17 @@
             "title": "By Touchpoint",
             "type": "array"
           },
+          "daily_spend_limit_usd": {
+            "title": "Daily Spend Limit Usd",
+            "type": "string"
+          },
           "days": {
             "title": "Days",
             "type": "integer"
+          },
+          "spent_last_24_hours_usd": {
+            "title": "Spent Last 24 Hours Usd",
+            "type": "string"
           },
           "top_organisations": {
             "items": {
@@ -504,7 +512,9 @@
           "total",
           "by_day",
           "by_touchpoint",
-          "top_organisations"
+          "top_organisations",
+          "spent_last_24_hours_usd",
+          "daily_spend_limit_usd"
         ],
         "title": "AiUsageOut",
         "type": "object"
