@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from resend.exceptions import ResendError
 from sqlalchemy import select, update
 
+from app.core.log_privacy import log_exception
 from app.core.permissions import Permission
 from app.core.settings import get_settings
 from app.core.storage import get_storage
@@ -62,7 +63,8 @@ def render_report(report_id: str) -> str:
         try:
             pdf = render_pdf(report.snapshot)
         except Exception as error:  # any failure to draw fails the report
-            logger.exception("Report %s could not be drawn", report_id)
+            # The snapshot holds the client's text; an error about it may quote it.
+            log_exception(logger, "Report %s could not be drawn", report_id)
             reports.fail(db, report, f"The PDF could not be drawn ({type(error).__name__}).")
             return report.status.value
         try:
