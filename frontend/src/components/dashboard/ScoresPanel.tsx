@@ -121,6 +121,7 @@ export function ScoresPanel({
             description={
               <>
                 The lowest-scoring dimensions, with the next steps from the method.
+                {/* PROVISIONAL: see open-questions Q23 (how importance orders ties). */}
                 {view === "iq" && iq?.custom_weights && (
                   <>
                     {" "}

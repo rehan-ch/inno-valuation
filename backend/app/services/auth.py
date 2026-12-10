@@ -20,6 +20,7 @@ one click and keeps the password chosen at sign-up.
 
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
@@ -72,7 +73,7 @@ def _too_many_attempts() -> AppError:
 
 
 def check_address_limit(db: Session, address: str | None) -> None:
-    """Count one sign-in, forgot-password or resend request from ``address`` and refuse it
+    """Count one sign-up, sign-in, forgot-password or resend request from ``address`` and refuse it
     with 429 when the address has made too many lately. Commits, so the count sticks
     whatever the request does next. No address means no client (a script); nothing counted.
     """
@@ -195,30 +196,41 @@ def resend_verification(db: Session, *, email: str) -> None:
     _queue_request(AccountEmail.VERIFY_EMAIL, user)
 
 
-def verify_email(db: Session, *, token: str, password: str | None = None) -> None:
+def verify_email(
+    db: Session,
+    *,
+    token: str,
+    password: str | None = None,
+    signed_up_here: Callable[[str], bool] = lambda _email: False,
+) -> None:
     """Mark the email verified.
 
-    A link with ``requires_password`` (contested sign-up) needs ``password``: without it
-    this raises 400 ``password_required`` and leaves the link usable, so the page can ask
-    for one and resubmit. With it, the password replaces whatever the account had. Any
-    password sent with a one-click link is ignored: that link keeps the sign-up password.
-    Verifying ends every session and clears the sign-in lock.
+    A link needs ``password`` when it has ``requires_password`` (contested sign-up), or
+    when it is opened in a browser that did not sign up with this email
+    (``signed_up_here`` is false). Otherwise whoever signed up could keep the password they
+    chose on an account the inbox owner confirms without knowing it (pre-registration
+    takeover). Without the password this raises 400 ``password_required`` and leaves the
+    link usable, so the page can ask for one and resubmit; with it, the password replaces
+    whatever the account had. Any password sent with a one-click link is ignored: that
+    link keeps the sign-up password. Verifying ends every session and clears the sign-in
+    lock.
     """
     found = user_tokens.find_usable(db, token, UserTokenPurpose.VERIFY_EMAIL)
     if found is None:
         raise AppError("invalid_token", "This link is not valid or has expired.", 400)
-    if found.requires_password and password is None:
+    needs_password = found.requires_password or not signed_up_here(found.user.email)
+    if needs_password and password is None:
         # Nothing is written, so the link stays usable; the row lock ends with the request.
         raise AppError(
             "password_required", "Choose a password to finish setting up your account.", 400
         )
-    if found.requires_password and password is not None:
+    if needs_password and password is not None:
         # Also before anything is written, so a refused password keeps the link usable.
         check_new_password(password, email=found.user.email, name=found.user.name)
     user_tokens.mark_used(db, found)
     user = found.user
     if user.email_verified_at is None:
-        if found.requires_password and password is not None:
+        if needs_password and password is not None:
             user.password_hash = hash_password(password)
         user.email_verified_at = datetime.now(UTC)
         user.session_version += 1

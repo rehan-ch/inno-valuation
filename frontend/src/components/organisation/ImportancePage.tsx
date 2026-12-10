@@ -28,12 +28,6 @@ import {
 import { formatDateTime } from "@/lib/format";
 import { useSubmit } from "@/lib/forms";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  customer_facing: "Customer-Facing",
-  process: "Process",
-  strategic: "Strategic",
-};
-
 type Limits = WeightsOut["limits"];
 
 /** Why a typed weight is not allowed, or undefined when it is (mirrors the engine's limits). */
@@ -142,6 +136,7 @@ export function ImportancePage() {
         title="Dimension importance"
         description="Which of the 12 dimensions matter more to your company."
       />
+      {/* PROVISIONAL: see open-questions Q23 (ties only, IQ list only). */}
       <Alert tone="info">
         Importance never changes a score or the IQ. It only decides the order of
         the &ldquo;Focus first&rdquo; list for an idea when two dimensions have
@@ -280,7 +275,7 @@ function WeightsForm({
                 </span>
                 <span className="font-medium text-neutral-900">{w.name}</span>
               </Td>
-              <Td>{CATEGORY_LABELS[w.category] ?? w.category}</Td>
+              <Td>{w.category_name}</Td>
               <Td>
                 <TextField
                   label={`${w.name} importance`}

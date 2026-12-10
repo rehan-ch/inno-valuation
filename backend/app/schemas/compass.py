@@ -30,7 +30,8 @@ class CompassSegmentOut(BaseModel):
     category: str
     score: int
     maximum: int
-    # IQ only. Readiness has no per-dimension labels (open-questions Q4), so it is null.
+    # IQ only. Readiness has no per-dimension labels, so it is null.
+    # PROVISIONAL: see open-questions Q4.
     level: SegmentLevelOut | None
     # Its place in the priorities list (1 is the most urgent); null when it is not on it.
     priority_rank: int | None

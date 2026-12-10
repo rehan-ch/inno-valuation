@@ -26,6 +26,7 @@ from app.reports.render import render_html, render_pdf
 from app.schemas.advice import AdviceOut
 from app.scoring.question_set import QUESTION_SET
 from app.services import reports
+from app.services.audit import AuditAction
 from tests.ai.support import RecordedAiClient, fixture, recorded_replies
 from tests.api.flows import (
     IDEAS,
@@ -346,6 +347,18 @@ def test_a_consultant_downloads_and_never_makes(client: TestClient, db: Session)
     assert _download(client, url, made["id"]).startswith(b"%PDF-")
     assert client.post(url, headers=csrf(client)).status_code == 403
     assert _count(db) == 1
+    # The client sees in its activity log that the consultant downloaded it.
+    [event] = db.scalars(
+        select(AuditEvent).where(AuditEvent.action == AuditAction.REPORT_DOWNLOADED.value)
+    )
+    assert (event.organisation_id, event.actor_user_id) == (org.id, consultant.id)
+    assert event.details["report_id"] == made["id"]
+    assert event.details["version"] == made["version"]
+    # Another site cannot start a download, and with it an entry, in the visitor's name.
+    cross = client.get(f"{url}/{made['id']}/file", headers={"Sec-Fetch-Site": "cross-site"})
+    assert cross.status_code == 403
+    downloads = select(AuditEvent).where(AuditEvent.action == AuditAction.REPORT_DOWNLOADED.value)
+    assert len(db.scalars(downloads).all()) == 1
 
 
 def test_another_organisation_sees_and_downloads_nothing(

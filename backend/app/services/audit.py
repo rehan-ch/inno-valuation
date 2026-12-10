@@ -47,6 +47,18 @@ class AuditAction(StrEnum):
     TARGETS_CHANGED = "targets.changed"
     ADVICE_REQUESTED = "advice.requested"
     REPORT_REQUESTED = "report.requested"
+    REPORT_DOWNLOADED = "report.downloaded"
+    AUDIT_EXPORTED = "audit.exported"
+    # Recorded in every organisation the person is a member of, and once for the platform.
+    USER_RENAMED = "user.renamed"
+    # Platform administration (P8.08). An organisation's archive and restore also appear in
+    # that organisation's own activity log.
+    USER_ENABLED = "user.enabled"
+    ORGANISATION_ARCHIVED = "organisation.archived"
+    ORGANISATION_RESTORED = "organisation.restored"
+    PLATFORM_ADMIN_GRANTED = "admin.granted"
+    PLATFORM_ADMIN_REVOKED = "admin.revoked"
+    TEST_EMAIL_SENT = "admin.test_email_sent"
 
 
 def record(

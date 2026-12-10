@@ -245,6 +245,27 @@ def pdf_of(report: Report) -> bytes:
     return data
 
 
+def download(db: Session, ctx: OrgContext, subject: ReportSubject, report: Report) -> bytes:
+    """The PDF of a report, recording who downloaded it (consultants included). Commits."""
+    data = pdf_of(report)
+    record(
+        db,
+        AuditAction.REPORT_DOWNLOADED,
+        actor=ctx.user,
+        organisation_id=ctx.organisation_id,
+        target_type=subject.target_type,
+        target_id=subject.target_id,
+        details={
+            "subject": subject.subject_type.value,
+            "assessment_id": str(subject.assessment_id),
+            "report_id": str(report.id),
+            "version": report.version,
+        },
+    )
+    db.commit()
+    return data
+
+
 def requester_names(db: Session, reports: Sequence[Report]) -> dict[uuid.UUID, str]:
     ids = {r.requested_by_user_id for r in reports if r.requested_by_user_id is not None}
     if not ids:

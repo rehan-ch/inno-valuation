@@ -5,6 +5,7 @@ then real environment variables. Defaults match the local docker-compose service
 tests run without any .env file.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -55,6 +56,11 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
 
     anthropic_api_key: str = ""
+    # The most the whole platform may spend on the AI in a rolling day, in US dollars. Once
+    # reached, AI requests are refused until older spending leaves the window, and an
+    # error is logged for the platform team. A circuit breaker, not a budget: set it well
+    # above a normal day's spending (the admin panel's AI usage page shows it).
+    ai_daily_spend_limit_usd: Decimal = Field(default=Decimal(100), gt=0)
     google_client_id: str = ""
     google_client_secret: str = ""
     resend_api_key: str = ""
@@ -120,6 +126,22 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"FRONTEND_ORIGIN must be an https origin that is not localhost in "
                 f"{self.environment}, for example https://app.example.com."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _check_not_development_on_a_public_site(self) -> "Settings":
+        """Development and test drop the secure cookies, serve the API docs, accept any
+        SECRET_KEY and log live links, so they refuse an https origin on a public host:
+        that can only be a deployed site started with the wrong ENVIRONMENT."""
+        if self.is_deployed:
+            return self
+        url = urlsplit(self.frontend_origin)
+        host = (url.hostname or "").lower()
+        if url.scheme == "https" and host not in LOCAL_HOSTS and not host.endswith(".localhost"):
+            raise ValueError(
+                f"ENVIRONMENT={self.environment} cannot serve {self.frontend_origin}. "
+                "Set ENVIRONMENT=production (or staging) for a public site."
             )
         return self
 

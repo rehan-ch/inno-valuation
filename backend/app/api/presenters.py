@@ -73,6 +73,7 @@ def stored_level(question_set: QuestionSet, level_key: str | None, score: int) -
 def readiness_compass(record: ReadinessRecord) -> CompassOut:
     """The compass of one final readiness result: 12 dimension scores in book order, the
     category totals with their maximums (spec 2.6), and no per-dimension label (Q4)."""
+    # PROVISIONAL: see open-questions Q4 (no per-dimension readiness label until Amy decides).
     question_set = record.question_set
     scores = record.scores
     ranks = _ranks(record.result.priorities)

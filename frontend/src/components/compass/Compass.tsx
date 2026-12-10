@@ -56,6 +56,7 @@ function radiusAt(value: number, maximum: number): number {
   return INNER + (OUTER - INNER) * share;
 }
 
+// PROVISIONAL: see open-questions Q4 (readiness has no per-dimension levels, so one colour).
 /** The colour of a segment: its level's place on the ramp, or the one colour when the
  * scale has no levels. Chosen by position, so no level is known by name here. */
 function fillOf(segment: CompassSegmentOut, levelCount: number): string {

@@ -22,9 +22,10 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.permissions import OrgContext
 from app.models import AuditEvent, ConsultantGrant, Idea, Invitation, IqAssessment, User
 from app.scoring.question_set import QUESTION_SET
-from app.services.audit import AuditAction
+from app.services.audit import AuditAction, record
 
 PAGE_SIZE: Final = 50
 MAX_PAGE_SIZE: Final = 200
@@ -56,6 +57,26 @@ ACTION_LABELS: Final[Mapping[str, str]] = {
     AuditAction.TARGETS_CHANGED: "Targets changed",
     AuditAction.ADVICE_REQUESTED: "AI advice requested",
     AuditAction.REPORT_REQUESTED: "PDF report made",
+    AuditAction.REPORT_DOWNLOADED: "PDF report downloaded",
+    AuditAction.AUDIT_EXPORTED: "Activity log downloaded",
+    AuditAction.USER_RENAMED: "Name changed",
+    AuditAction.ORGANISATION_ARCHIVED: "Organisation archived by the platform team",
+    AuditAction.ORGANISATION_RESTORED: "Organisation restored by the platform team",
+    # The platform's own trail (admin panel only).
+    AuditAction.SIGNED_UP: "Account created",
+    AuditAction.SIGN_UP_EXISTING_EMAIL: "Sign-up with an email already registered",
+    AuditAction.SIGNED_IN: "Signed in",
+    AuditAction.SIGN_IN_FAILED: "Sign-in failed",
+    AuditAction.SIGNED_OUT: "Signed out",
+    AuditAction.EMAIL_VERIFIED: "Email confirmed",
+    AuditAction.PASSWORD_RESET_REQUESTED: "Password reset asked for",
+    AuditAction.PASSWORD_RESET: "Password reset",
+    AuditAction.PASSWORD_CHANGED: "Password changed",
+    AuditAction.USER_DISABLED: "Account disabled",
+    AuditAction.USER_ENABLED: "Account enabled",
+    AuditAction.PLATFORM_ADMIN_GRANTED: "Made a platform admin",
+    AuditAction.PLATFORM_ADMIN_REVOKED: "No longer a platform admin",
+    AuditAction.TEST_EMAIL_SENT: "Test email sent",
 }
 
 
@@ -78,12 +99,12 @@ class Filters:
     actor_id: uuid.UUID | None = None
 
 
-def _cursor(event: AuditEvent) -> str:
+def cursor_of(event: AuditEvent) -> str:
     raw = f"{event.created_at.isoformat()}|{event.id}"
     return base64.urlsafe_b64encode(raw.encode()).decode()
 
 
-def _parse_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
+def parse_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
     try:
         raw = base64.urlsafe_b64decode(cursor.encode()).decode()
         at, _, event_id = raw.partition("|")
@@ -111,9 +132,16 @@ def page(
 ) -> tuple[list[AuditEvent], str | None]:
     """One page of the organisation's events, newest first, and the cursor of the next
     page (None on the last)."""
-    stmt = _query(organisation_id, filters)
+    return keyset_page(db, _query(organisation_id, filters), before=before, limit=limit)
+
+
+def keyset_page(
+    db: Session, stmt: Any, *, before: str | None, limit: int
+) -> tuple[list[AuditEvent], str | None]:
+    """One page of ``stmt`` (events ordered newest first) after the cursor ``before``, and
+    the cursor of the next page (None on the last)."""
     if before is not None:
-        at, event_id = _parse_cursor(before)
+        at, event_id = parse_cursor(before)
         stmt = stmt.where(
             or_(
                 AuditEvent.created_at < at,
@@ -123,7 +151,7 @@ def page(
     events = list(db.scalars(stmt.limit(limit + 1)))
     if len(events) > limit:
         events = events[:limit]
-        return events, _cursor(events[-1])
+        return events, cursor_of(events[-1])
     return events, None
 
 
@@ -257,12 +285,42 @@ def _detail(event: AuditEvent) -> str | None:  # noqa: PLR0911, PLR0912 (one cas
             )
             again = " Asked again." if details.get("rerun") else ""
             return f"For {about}: " + ", ".join(named) + "." + again
-    elif action == AuditAction.REPORT_REQUESTED:
+    elif action in (AuditAction.REPORT_REQUESTED, AuditAction.REPORT_DOWNLOADED):
         about = "a readiness result" if details.get("subject") == "readiness_result" else "an idea"
         version = details.get("version")
         if isinstance(version, int):
             return f"For {about}, version {version}."
+    elif action == AuditAction.AUDIT_EXPORTED:
+        rows = details.get("rows")
+        if isinstance(rows, int):
+            return f"{rows} {'entry' if rows == 1 else 'entries'}."
+    elif action == AuditAction.USER_RENAMED:
+        if isinstance(details.get("from"), str) and isinstance(details.get("to"), str):
+            return f"From \u201c{details['from']}\u201d to \u201c{details['to']}\u201d."
     return None
+
+
+def record_export(
+    db: Session,
+    ctx: OrgContext,
+    *,
+    rows: int,
+    action: str | None,
+    actor_id: uuid.UUID | None,
+) -> None:
+    """Record that the activity log was downloaded, with its filters. Commits."""
+    record(
+        db,
+        AuditAction.AUDIT_EXPORTED,
+        actor=ctx.user,
+        organisation_id=ctx.organisation_id,
+        details={
+            "rows": rows,
+            "action": action,
+            "actor_id": str(actor_id) if actor_id else None,
+        },
+    )
+    db.commit()
 
 
 def describe(

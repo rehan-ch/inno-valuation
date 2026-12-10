@@ -78,7 +78,7 @@ function AssessmentCard({
   const action = actionLabel(a, manage);
 
   const personalStatus = isFinal && a.total !== null
-    ? `${a.total} out of 300 · ${a.band_name ?? ""}`
+    ? `${a.total}${a.total_maximum !== null ? ` out of ${a.total_maximum}` : ""} · ${a.band_name ?? ""}`
     : a.my_status
       ? MY_STATUS_LABELS[a.my_status]
       : `${a.submitted_count} submitted so far`;

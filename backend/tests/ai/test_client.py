@@ -178,7 +178,12 @@ def _settings(environment: str, key: str = "") -> Settings:
         environment=environment,  # type: ignore[arg-type]
         anthropic_api_key=key,
         secret_key="s" * 40,
-        frontend_origin="https://app.example.com",
+        # Development and test refuse a public site's address.
+        frontend_origin=(
+            "https://app.example.com"
+            if environment in ("staging", "production")
+            else "http://localhost:3000"
+        ),
     )
 
 

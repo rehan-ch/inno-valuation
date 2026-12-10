@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import Final
 
 from kombu.exceptions import OperationalError as BrokerError
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import ColumnElement, and_, exists, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.emails import normalise_email
@@ -246,6 +246,22 @@ def end_on_joining(org: Organisation, db: Session, *, user: User, now: datetime)
 # The consultant's side
 
 
+def _giver_still_manages(db: Session, grant: ConsultantGrant) -> bool:
+    if grant.granted_by_user_id is None:
+        return False
+    giver = members.find_membership(grant.organisation, db, grant.granted_by_user_id)
+    return giver is not None and giver.role in members.MANAGER_ROLES
+
+
+def _giver_is_a_manager() -> ColumnElement[bool]:
+    """For a query on grants: whoever gave the grant is still an owner or admin there."""
+    return exists().where(
+        Membership.organisation_id == ConsultantGrant.organisation_id,
+        Membership.user_id == ConsultantGrant.granted_by_user_id,
+        Membership.role.in_(members.MANAGER_ROLES),
+    )
+
+
 def for_consultant(db: Session, user: User) -> list[ConsultantGrant]:
     """The consultant's access that has not ended: accepted grants, plus grants waiting for
     their email, except in organisations where they are a member. Organisation loaded,
@@ -265,6 +281,7 @@ def for_consultant(db: Session, user: User) -> list[ConsultantGrant]:
                     and_(
                         ConsultantGrant.consultant_email == normalise_email(user.email),
                         ConsultantGrant.accepted_at.is_(None),
+                        _giver_is_a_manager(),
                     ),
                 ),
                 # Where the user is a member, the membership decides.
@@ -314,6 +331,9 @@ def accept(db: Session, user: User, *, grant_id: uuid.UUID) -> ConsultantGrant:
         )
     if members.find_membership(org, db, user.id) is not None:
         raise AppError("already_member", "You are already a member of this organisation.", 409)
+    if not _giver_still_manages(db, found):
+        # As with invitations: access is honoured only while whoever gave it still could.
+        raise AppError("not_found", "Consultant access not found.", 404)
     found.consultant_user_id = user.id
     found.accepted_at = datetime.now(UTC)
     record(

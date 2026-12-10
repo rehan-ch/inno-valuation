@@ -746,6 +746,15 @@ def test_one_address_is_limited_across_every_email(
     assert over.json()["error"]["code"] == "too_many_attempts"
 
 
+def test_sign_up_is_limited_per_address(client: TestClient) -> None:
+    for n in range(sign_in_throttle.ADDRESS_MAX_REQUESTS):
+        response = client.post(SIGN_UP, json=_sign_up_body(email=f"{n}@example.com"))
+        assert response.status_code == 202, n
+    over = client.post(SIGN_UP, json=_sign_up_body(email="over@example.com"))
+    assert over.status_code == 429
+    assert over.json()["error"]["code"] == "too_many_attempts"
+
+
 def test_address_limit_also_refuses_the_right_password(client: TestClient, db: Session) -> None:
     user = verified_user(email="person@example.com")
     for _ in range(sign_in_throttle.ADDRESS_MAX_REQUESTS):
@@ -849,6 +858,50 @@ def test_first_sign_up_verifies_in_one_click(
     response = client.post(VERIFY, json={"token": link, "password": "ignored password"})
     assert response.status_code == 200
     assert sign_in(client, "new.person@example.com").status_code == 200
+
+
+def test_a_link_opened_in_another_browser_needs_a_password(
+    client: TestClient, db: Session, outbox: MemoryEmailBackend
+) -> None:
+    """Pre-registration takeover: someone signs up with another person's email and a
+    password of their own. The inbox owner opens the link in their own browser, which
+    never signed up, so they must choose the password; the one chosen at sign-up is gone."""
+    _sign_up_as(client, ATTACKER_PASSWORD, "Attacker")
+    link = token_from(outbox.outbox[0])
+    client.cookies.clear()  # the inbox owner's browser
+    asked = client.post(VERIFY, json={"token": link})
+    assert asked.status_code == 400
+    assert asked.json()["error"]["code"] == "password_required"
+    assert _user(db, "victim@example.com").email_verified_at is None
+    ok = client.post(VERIFY, json={"token": link, "password": CHOSEN_PASSWORD})
+    assert ok.status_code == 200
+    assert sign_in(client, "victim@example.com", ATTACKER_PASSWORD).status_code == 401
+    assert sign_in(client, "victim@example.com", CHOSEN_PASSWORD).status_code == 200
+
+
+def test_the_sign_up_cookie_counts_for_its_own_email_only(
+    client: TestClient, outbox: MemoryEmailBackend
+) -> None:
+    client.post(SIGN_UP, json=_sign_up_body(email="first@example.com"))
+    client.post(SIGN_UP, json=_sign_up_body(email="second@example.com"))
+    first, second = (token_from(m) for m in outbox.outbox)
+    # The browser now remembers the second sign-up; the first email's link needs a password.
+    response = client.post(VERIFY, json={"token": first})
+    assert response.json()["error"]["code"] == "password_required"
+    assert client.post(VERIFY, json={"token": second}).status_code == 200
+
+
+def test_the_sign_up_cookie_is_http_only_and_reveals_nothing(
+    client: TestClient, db: Session
+) -> None:
+    verified_user(email="known@example.com")
+    new = client.post(SIGN_UP, json=_sign_up_body(email="unknown@example.com"))
+    known = client.post(SIGN_UP, json=_sign_up_body(email="known@example.com"))
+    for response in (new, known):
+        cookie = _set_cookie_headers(response)["iv_sign_up"]
+        assert "httponly" in cookie
+        assert "samesite=lax" in cookie
+        assert "max-age=86400" in cookie
 
 
 def test_a_resend_after_a_repeat_sign_up_still_requires_a_password(

@@ -20,6 +20,7 @@ from app.ai.client import is_offline
 from app.api.v1.advice import advice_out
 from app.api.v1.ideas import assessment_out
 from app.api.v1.readiness import result_out
+from app.core.csrf import refuse_cross_site
 from app.core.deps import get_db, require_permission
 from app.core.errors import AppError
 from app.core.permissions import OrgContext, Permission
@@ -94,11 +95,12 @@ def _reports_out(db: Session, ctx: OrgContext, subject: ReportSubject) -> Report
     )
 
 
-def _pdf(report: Report) -> Response:
+def _pdf(db: Session, ctx: OrgContext, subject: ReportSubject, report_id: uuid.UUID) -> Response:
+    report = reports.get_report(db, ctx, subject, report_id)
     kind = "readiness" if report.subject_type is AdviceSubject.READINESS_RESULT else "idea"
     made = report.created_at.astimezone(UTC).date().isoformat()
     return Response(
-        content=reports.pdf_of(report),
+        content=reports.download(db, ctx, subject, report),
         media_type="application/pdf",
         headers={
             # A fixed, ASCII name: nothing typed by a user goes into a header.
@@ -152,6 +154,7 @@ def request_readiness_report(
 
 @router.get(
     READINESS + "/{report_id}/file",
+    dependencies=[Depends(refuse_cross_site)],
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
@@ -163,7 +166,7 @@ def download_readiness_report(
 ) -> Response:
     """The PDF of a ready report of a final readiness result."""
     subject = _readiness_subject(db, ctx, assessment_id)
-    return _pdf(reports.get_report(db, ctx, subject, report_id))
+    return _pdf(db, ctx, subject, report_id)
 
 
 # Ideas
@@ -211,6 +214,7 @@ def request_iq_report(
 
 @router.get(
     IQ + "/{report_id}/file",
+    dependencies=[Depends(refuse_cross_site)],
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}},
 )
@@ -223,4 +227,4 @@ def download_iq_report(
 ) -> Response:
     """The PDF of a ready report of an idea's confirmed scores."""
     subject = _iq_subject(db, ctx, idea_id, assessment_id)
-    return _pdf(reports.get_report(db, ctx, subject, report_id))
+    return _pdf(db, ctx, subject, report_id)

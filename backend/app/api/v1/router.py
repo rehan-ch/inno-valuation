@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api.v1 import (
+    admin,
     advice,
     audit,
     auth,
@@ -36,3 +37,4 @@ api_router.include_router(dashboard.router)
 api_router.include_router(audit.router)
 api_router.include_router(advice.router)
 api_router.include_router(reports.router)
+api_router.include_router(admin.router)

@@ -112,6 +112,14 @@ def address_throttle_key(address: str) -> str:
     return hmac.new(_subkey("address-throttle:v1"), address.encode(), hashlib.sha256).hexdigest()
 
 
+def sign_up_binding(normalised_email: str) -> str:
+    """The value of the cookie a sign-up leaves in its browser, for that email. A one-click
+    verification link works only where it is present (see ``auth.verify_email``)."""
+    return hmac.new(
+        _subkey("sign-up-binding:v1"), normalised_email.encode(), hashlib.sha256
+    ).hexdigest()
+
+
 def new_session_id() -> str:
     """A random id for one session, so sign-out can revoke exactly that session."""
     return secrets.token_urlsafe(16)

@@ -5,11 +5,11 @@ One table decides who may do what inside an organisation: `ROLE_PERMISSIONS` in 
 ## Who has a role in an organisation
 - A member has the role on their `memberships` row: `owner`, `admin`, `member`, `committee` or `investor` (investor is PROVISIONAL, see open-questions Q13).
 - A consultant has the role `consultant` only while a live `consultant_grants` row exists for them (accepted, not revoked, `expires_at` in the future). A consultant is never a member, and the role is read-only.
-- Platform staff (`users.is_platform_admin`) get nothing automatic over client data. They see an organisation only if they are also a member of it.
+- Platform staff (`users.is_platform_admin`) get nothing automatic over client data. They see an organisation only if they are also a member of it, or through consultant access the organisation gives them (that access is the client's consent).
 
 `current_org` re-checks the membership or grant on every request, so a removed member or an ended grant loses access at once (404 `not_found`).
 
-An archived organisation is view-only until the archive feature exists (Phase 8): it cannot be chosen as the active organisation, and only `organisation.view`, `team.view`, `assessments.view`, `ideas.view` and `audit.view` still work, so results and the activity log stay readable. `require_permission(...)` enforces this; `require_role(...)` checks the role only, so routes that change data use `require_permission(...)`.
+An archived organisation (archived by platform staff in the admin panel, Phase 8) is view-only: it cannot be chosen as the active organisation, and only `organisation.view`, `team.view`, `assessments.view`, `ideas.view` and `audit.view` still work, so results and the activity log stay readable. `require_permission(...)` enforces this; `require_role(...)` checks the role only, so routes that change data use `require_permission(...)`.
 
 ## Matrix (Phases 2 to 7)
 
@@ -60,3 +60,12 @@ The person who added an idea is its owner: they may edit it, send it for scoring
 - A member, invitation or grant id from another organisation: 404 `not_found`.
 - An edit in an archived organisation: 403 `organisation_archived`. Choosing an archived organisation as the active one: 409 `organisation_archived`.
 - Unsafe method without a matching `X-CSRF-Token` header: 403 `csrf_failed`.
+
+## The admin panel (platform staff, Phase 8)
+`/api/v1/admin/*` and the website's `/admin` pages are for `users.is_platform_admin` only; anyone else gets 404 (`platform_admin` in `app/core/deps.py`). They show:
+- accounts (name, email, status, organisations and roles), with disable and enable. Disabling ends the account's sessions at once; enabling does not revive them. An admin cannot disable their own account;
+- organisations with counts only (members, final readiness results, ideas), with archive and restore. Archiving shows in the organisation's own activity log;
+- platform health (database, Redis, worker, email, AI), the method version in use (question set versions, AI models and prompt versions, report template), AI usage and cost, report failures, and a test email to the admin's own address;
+- the platform's own trail: events outside any organisation (sign-ins, password resets) and every admin action.
+
+Nothing there returns a client's results, answers, idea text, advice or reports. Every change is an audit event with the admin as actor. Platform staff are made and unmade only on the server: `python -m app.platform_admins grant|revoke <email>` (recorded with no actor), so no admin can make another from the panel.

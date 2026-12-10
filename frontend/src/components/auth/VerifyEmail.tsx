@@ -177,7 +177,10 @@ export function VerifyEmail() {
 
         <p className="text-sm leading-6 text-slate-600">
           Create a password to finish setting up
-          your account.
+          your account. We ask for one when the link
+          is opened in a different browser from the
+          one used to sign up, or when this email was
+          signed up more than once.
         </p>
 
         {error && (
