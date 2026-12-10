@@ -1,0 +1,6 @@
+{% extends "_layout.html" %}
+{% block content %}
+<p style="margin:0 0 16px;">Hello,</p>
+<p style="margin:0 0 16px;">This is a test email from {{ product }}, sent from the admin panel. It arrived, so emails are delivered.</p>
+{% with label = "Open the admin panel" %}{% include "_button.html" %}{% endwith %}
+{% endblock %}

@@ -38,6 +38,7 @@ function scored(id: string, title: string, iq: string, vfm: string | null, curre
       proposal_status: "ready",
       sample: false,
       iq,
+      iq_maximum: "100",
       vfm_per_point: vfm,
       currency,
       requested_at: "2026-10-28T09:05:00Z",

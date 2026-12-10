@@ -40,6 +40,8 @@ class AiRun(UuidPrimaryKey, CreatedAt, Base):
             "input_tokens >= 0 AND output_tokens >= 0 AND attempts >= 0", name="counts_positive"
         ),
         CheckConstraint("cost_micro_usd >= 0", name="cost_positive"),
+        # The platform-wide daily spending cap and the admin panel's AI usage.
+        Index("ix_ai_runs_created_at", "created_at"),
     )
 
     organisation_id: Mapped[uuid.UUID] = mapped_column(

@@ -406,8 +406,37 @@ def test_a_cut_export_says_so(client: TestClient, monkeypatch: pytest.MonkeyPatc
     rows = list(csv.reader(io.StringIO(client.get(f"{BASE}/export").text)))
     assert len(rows) == 1 + 3 + 1
     assert rows[-1][2].startswith("Only the newest 3 entries are in this file.")
-    monkeypatch.setattr(audit_log, "EXPORT_LIMIT", 4)
-    assert len(list(csv.reader(io.StringIO(client.get(f"{BASE}/export").text)))) == 1 + 4
+    # The first export is on record too, so there are now five entries.
+    monkeypatch.setattr(audit_log, "EXPORT_LIMIT", 5)
+    assert len(list(csv.reader(io.StringIO(client.get(f"{BASE}/export").text)))) == 1 + 5
+
+
+def test_another_site_cannot_start_an_export_in_the_visitors_name(
+    client: TestClient, db: Session
+) -> None:
+    owner, org = member(MembershipRole.OWNER)
+    as_user(client, owner, org)
+    refused = client.get(f"{BASE}/export", headers={"Sec-Fetch-Site": "cross-site"})
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "csrf_failed"
+    exported = select(AuditEvent).where(AuditEvent.action == AuditAction.AUDIT_EXPORTED.value)
+    assert db.scalars(exported).all() == []
+    # The site's own link (another subdomain of the same site) still works.
+    same_site = client.get(f"{BASE}/export", headers={"Sec-Fetch-Site": "same-site"})
+    assert same_site.status_code == 200
+
+
+def test_an_export_is_on_record_with_its_filters(client: TestClient, db: Session) -> None:
+    owner, org = member(MembershipRole.OWNER)
+    as_user(client, owner, org)
+    client.get(f"{BASE}/export", params={"action": AuditAction.IDEA_CREATED.value})
+    [event] = db.scalars(
+        select(AuditEvent).where(AuditEvent.action == AuditAction.AUDIT_EXPORTED.value)
+    )
+    assert (event.organisation_id, event.actor_user_id) == (org.id, owner.id)
+    assert event.details == {"rows": 0, "action": "idea.created", "actor_id": None}
+    [listed] = [e for e in client.get(BASE).json()["events"] if e["action"] == "audit.exported"]
+    assert (listed["action_label"], listed["detail"]) == ("Activity log downloaded", "0 entries.")
 
 
 def test_an_archived_organisation_keeps_its_log_readable(client: TestClient, db: Session) -> None:

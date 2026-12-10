@@ -652,6 +652,7 @@ function ResultView({ assessment }: { assessment: IqAssessmentOut }) {
           <CardTitle>Focus first</CardTitle>
           <CardDescription>
             The lowest-scoring dimensions, with the next steps from the method.
+            {/* PROVISIONAL: see open-questions Q23 (how importance orders ties). */}
             {assessment.custom_weights && (
               <>
                 {" "}
@@ -694,7 +695,7 @@ function ResultView({ assessment }: { assessment: IqAssessmentOut }) {
           <CardTitle>Strengths</CardTitle>
           <CardDescription>
             {assessment.strengths.length > 0
-              ? "The dimensions that score above every priority."
+              ? "The highest-scoring dimensions (up to three), each scoring above every priority."
               : "No dimension scores above the priorities, so none stands out as a strength."}
           </CardDescription>
           <ul className="mt-4 space-y-4">
@@ -724,9 +725,8 @@ function ResultView({ assessment }: { assessment: IqAssessmentOut }) {
           <CardDescription>
             The AI proposed each score; the idea&apos;s owner confirmed or
             changed it (both are kept). The IQ is the sum of the{" "}
-            {assessment.dimensions.length} final scores out of{" "}
-            {assessment.dimensions.length * assessment.scale.max}, as a
-            percentage.
+            {assessment.dimensions.length} final scores as a percentage of
+            the highest possible sum.
           </CardDescription>
           <dl className="mt-4 grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
             <Stat

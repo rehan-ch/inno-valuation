@@ -23,6 +23,8 @@ class AuditEvent(UuidPrimaryKey, CreatedAt, Base):
     __table_args__ = (
         # Also serves as the organisation_id index.
         Index("ix_audit_events_organisation_id_created_at", "organisation_id", "created_at"),
+        # The admin panel's platform trail reads every organisation's events, newest first.
+        Index("ix_audit_events_created_at", "created_at"),
     )
 
     # NULL for events outside any organisation, such as signing in.

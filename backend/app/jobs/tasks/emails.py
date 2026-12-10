@@ -28,6 +28,7 @@ from app.emails.messages import (
     EmailMessage,
     OrganisationEmail,
     render_already_registered,
+    render_test_email,
     render_token_email,
 )
 from app.jobs.celery_app import celery_app
@@ -157,3 +158,24 @@ def _build(db: Session, kind: AccountEmail, user: User, ref_id: uuid.UUID) -> Em
         token=user_token_value(token.id),
         expires_in=user_tokens.TOKEN_LIFETIMES[purpose],
     )
+
+
+@celery_app.task(
+    name="emails.send_test_email",
+    autoretry_for=(ResendError,),
+    retry_backoff=True,
+    max_retries=3,
+)
+def send_test_email(user_id: str, event_id: str) -> str:
+    """The test email a platform admin sends to their own address (admin panel). The audit
+    event of the request is the provider's idempotency key."""
+    with task_session() as db:
+        user = db.get(User, uuid.UUID(user_id))
+        if user is None or not user.is_active or not user.is_platform_admin:
+            logger.info("Skipped test email: user %s is gone, disabled or not an admin", user_id)
+            return SKIPPED
+        to = user.email
+    message = render_test_email(to=to, origin=get_settings().frontend_origin)
+    get_email_backend().send(message, idempotency_key=f"test_email:{event_id}")
+    logger.info("Sent test email to user %s", user_id)
+    return SENT

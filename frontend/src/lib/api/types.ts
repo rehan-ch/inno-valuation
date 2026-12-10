@@ -104,3 +104,17 @@ export type ReportsOut = Schemas["ReportsOut"];
 export type ReportOut = Schemas["ReportOut"];
 export type ReportStatus = ReportOut["status"];
 export type RecommendationOut = Schemas["RecommendationOut"];
+
+// Admin panel (platform staff only)
+export type AdminUserOut = Schemas["AdminUserOut"];
+export type AdminUserPageOut = Schemas["AdminUserPageOut"];
+export type AdminUserDetailOut = Schemas["AdminUserDetailOut"];
+export type AdminOrganisationOut = Schemas["AdminOrganisationOut"];
+export type AdminOrganisationPageOut = Schemas["AdminOrganisationPageOut"];
+export type AdminOverviewOut = Schemas["OverviewOut"];
+export type AdminAiUsageOut = Schemas["AiUsageOut"];
+export type AdminUsageLineOut = Schemas["UsageLineOut"];
+export type AdminReportChecksOut = Schemas["ReportChecksOut"];
+export type AdminAuditPageOut = Schemas["AdminAuditPageOut"];
+export type AdminAuditEventOut = Schemas["AdminAuditEventOut"];
+export type AdminAuditActionOut = Schemas["AdminAuditActionOut"];
