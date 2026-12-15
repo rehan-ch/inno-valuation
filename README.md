@@ -11,13 +11,15 @@ bin/setup        # .env from .env.example, Postgres + Redis in Docker, backend v
 bin/dev          # API on :8000, Celery worker, Next.js on :3000
 ```
 
-Then open http://localhost:3000/health (the page calls `GET /api/v1/health`).
+Then open http://localhost:3000/health (the page calls `GET /api/v1/health`). The first start of the API can take up to a minute; `bin/dev` prints the addresses before it answers.
+
+Without `ANTHROPIC_API_KEY` in `.env` everything that needs the AI is hidden: idea scoring (the Ideas pages and the idea side of the dashboard, targets, history and dimension pages), "What does this mean?" on readiness questions, and AI advice. Readiness, targets, history, PDF reports, the team pages and the admin panel work without it.
 
 Services from `docker-compose.yml`: Postgres on `localhost:5440`, Redis on `localhost:6390`, and Mailpit (the local mail catcher) with its inbox at http://localhost:8025.
 
 ## Demo data
 
-With `bin/dev` running, `bin/seed-demo` fills the local stack with a demo company (Northwind Outfitters): five people with different roles, a consultant with access, two readiness results two months apart, four ideas at different stages, dimension importance and targets. It prints the accounts and their password. Accounts are written directly (no email is sent); everything else goes through the API, so every number on screen comes from the scoring engine. `bin/seed-demo --reset` removes the demo company and creates it again. Development only: it refuses to run in any other environment. A walk-through for a demo is in `docs/demo.md`.
+With `bin/dev` running, `bin/seed-demo` fills the local stack with a demo company (Northwind Outfitters): five people with different roles, a consultant with access, two readiness results two months apart, four ideas at different stages, dimension importance and targets. It prints the accounts and their password. Accounts are written directly (no email is sent); everything else goes through the API, so every number on screen comes from the scoring engine. `bin/seed-demo --reset` removes the demo company and creates it again. Development only: it refuses to run in any other environment. The four ideas are created either way, but the Ideas pages that show them stay hidden until an AI key is set (above). A walk-through for a demo is in `docs/demo.md`.
 
 ## Emails in development
 
