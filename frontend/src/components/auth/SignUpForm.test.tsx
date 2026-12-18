@@ -15,14 +15,14 @@ describe("SignUpForm", () => {
 
     render(<SignUpForm />);
     await user.type(screen.getByLabelText("Full name"), "New Person");
-    await user.type(screen.getByLabelText("Email address"), "new.acme@innovaluation.com");
+    await user.type(screen.getByLabelText("Email address"), "new.acme@innovaluation.enterprises");
     await user.type(screen.getByLabelText("Create password"), "a-long-password");
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: "Create your account" }));
 
     expect(calls[0]?.body).toEqual({
       name: "New Person",
-      email: "new.acme@innovaluation.com",
+      email: "new.acme@innovaluation.enterprises",
       password: "a-long-password",
       accepted_terms: true,
     });

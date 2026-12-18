@@ -58,7 +58,7 @@ def test_cross_site_origin_cannot_sign_in(client: TestClient) -> None:
 def test_cross_site_fetch_without_origin_is_rejected(client: TestClient) -> None:
     response = client.post(
         "/api/v1/auth/password/forgot",
-        json={"email": "a.acme@innovaluation.com"},
+        json={"email": "a.acme@innovaluation.enterprises"},
         headers={"Sec-Fetch-Site": "cross-site"},
     )
     assert response.status_code == 403
@@ -174,7 +174,7 @@ def test_the_browser_may_send_every_kind_of_write(
 def test_null_origin_is_rejected(client: TestClient) -> None:
     response = client.post(
         "/api/v1/auth/password/forgot",
-        json={"email": "a.acme@innovaluation.com"},
+        json={"email": "a.acme@innovaluation.enterprises"},
         headers={"Origin": "null"},
     )
     assert response.status_code == 403

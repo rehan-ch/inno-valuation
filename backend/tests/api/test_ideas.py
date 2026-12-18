@@ -465,7 +465,7 @@ def test_an_investor_watches_and_a_consultant_sees_assessed_ideas_only(
     use_ai(*recorded_replies(GOLDEN))
     owner, org = member(MembershipRole.OWNER)
     investor, _ = member(MembershipRole.INVESTOR, org)
-    amy = verified_user(email="amy.acme@innovaluation.com")
+    amy = verified_user(email="amy.acme@innovaluation.enterprises")
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,
@@ -497,7 +497,7 @@ def test_a_consultant_keeps_seeing_a_confirmed_idea_while_it_is_scored_again(
     the confirmed assessment as its latest, and never the new proposal."""
     use_ai(*recorded_replies(GOLDEN), *recorded_replies(GOLDEN))
     owner, org = member(MembershipRole.OWNER)
-    amy = verified_user(email="amy.acme@innovaluation.com")
+    amy = verified_user(email="amy.acme@innovaluation.enterprises")
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,

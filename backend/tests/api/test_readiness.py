@@ -370,7 +370,7 @@ def test_an_investor_watches_without_answering(client: TestClient) -> None:
 
 def test_a_consultant_sees_final_results_only(client: TestClient) -> None:
     owner, org = member(MembershipRole.OWNER)
-    amy = verified_user(email="amy.acme@innovaluation.com")
+    amy = verified_user(email="amy.acme@innovaluation.enterprises")
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,

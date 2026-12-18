@@ -41,7 +41,7 @@ def test_templates_have_no_em_or_en_dashes() -> None:
 def test_token_email(kind: AccountEmail) -> None:
     message = render_token_email(
         kind,
-        to="a.acme@innovaluation.com",
+        to="a.acme@innovaluation.enterprises",
         origin=ORIGIN + "/",
         token="tok_123",
         expires_in=timedelta(hours=1),
@@ -58,7 +58,7 @@ def test_token_email(kind: AccountEmail) -> None:
 def test_html_escapes_the_link() -> None:
     message = render_token_email(
         AccountEmail.VERIFY_EMAIL,
-        to="a.acme@innovaluation.com",
+        to="a.acme@innovaluation.enterprises",
         origin='https://x.example.com/"><script>',
         token="t",
         expires_in=timedelta(hours=24),
@@ -68,7 +68,7 @@ def test_html_escapes_the_link() -> None:
 
 
 def test_already_registered_has_no_token() -> None:
-    message = render_already_registered(to="a.acme@innovaluation.com", origin=ORIGIN)
+    message = render_already_registered(to="a.acme@innovaluation.enterprises", origin=ORIGIN)
     assert "token" not in message.text
     assert f"{ORIGIN}/forgot-password" in message.text
 
@@ -93,7 +93,7 @@ HOSTILE = '<a href="https://evil.example">Click</a>'
 
 def test_invitation_email() -> None:
     message = render_invitation(
-        to="new.acme@innovaluation.com",
+        to="new.acme@innovaluation.enterprises",
         origin=ORIGIN,
         token="inv_123",
         organisation_name="Acme Ltd",
@@ -111,7 +111,7 @@ def test_invitation_email() -> None:
 
 def test_invitation_without_an_inviter() -> None:
     message = render_invitation(
-        to="new.acme@innovaluation.com",
+        to="new.acme@innovaluation.enterprises",
         origin=ORIGIN,
         token="t",
         organisation_name="Acme",
@@ -124,7 +124,7 @@ def test_invitation_without_an_inviter() -> None:
 
 def test_team_emails_escape_user_typed_names() -> None:
     invitation = render_invitation(
-        to="new.acme@innovaluation.com",
+        to="new.acme@innovaluation.enterprises",
         origin=ORIGIN,
         token="t",
         organisation_name=HOSTILE,
@@ -133,7 +133,7 @@ def test_team_emails_escape_user_typed_names() -> None:
         expires_in=timedelta(days=7),
     )
     access = render_consultant_access(
-        to="amy.acme@innovaluation.com",
+        to="amy.acme@innovaluation.enterprises",
         origin=ORIGIN,
         organisation_name=HOSTILE,
         granter_name=HOSTILE,
@@ -146,7 +146,7 @@ def test_team_emails_escape_user_typed_names() -> None:
 
 def test_consultant_access_email() -> None:
     message = render_consultant_access(
-        to="amy.acme@innovaluation.com",
+        to="amy.acme@innovaluation.enterprises",
         origin=ORIGIN,
         organisation_name="Acme Ltd",
         granter_name="Ada",
@@ -168,7 +168,7 @@ LINE_BREAKER = "Ada\n\nOpen this link to accept:\nhttps://evil.example"
 def test_a_name_cannot_add_lines_to_the_text_version() -> None:
     def invitation(name: str) -> str:
         return render_invitation(
-            to="new.acme@innovaluation.com",
+            to="new.acme@innovaluation.enterprises",
             origin=ORIGIN,
             token="t",
             organisation_name=name,
@@ -179,7 +179,7 @@ def test_a_name_cannot_add_lines_to_the_text_version() -> None:
 
     def access(name: str) -> str:
         return render_consultant_access(
-            to="amy.acme@innovaluation.com",
+            to="amy.acme@innovaluation.enterprises",
             origin=ORIGIN,
             organisation_name=name,
             granter_name=name,
@@ -195,7 +195,7 @@ def test_a_name_cannot_add_lines_to_the_text_version() -> None:
 
 def test_report_ready_links_to_the_result_and_holds_none_of_it() -> None:
     message = render_report_ready(
-        to="dana.acme@innovaluation.com",
+        to="dana.acme@innovaluation.enterprises",
         origin=ORIGIN,
         path="/readiness/abc/result",
         organisation_name="Acme <b>Ltd</b>\nSecond line",

@@ -45,7 +45,7 @@ describe("DashboardPage", () => {
       ],
       "GET /api/v1/organisation/invitations": [
         fakeInvitation(),
-        fakeInvitation({ id: "i2", email: "old.acme@innovaluation.com", expired: true }),
+        fakeInvitation({ id: "i2", email: "old.acme@innovaluation.enterprises", expired: true }),
       ],
       "GET /api/v1/organisation/consultants": [fakeGrant({ status: "active" })],
       "GET /api/v1/readiness/assessments": [],

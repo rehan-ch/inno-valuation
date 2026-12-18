@@ -20,22 +20,22 @@ describe("TeamPage", () => {
       "GET /api/v1/organisation": fakeOrganisation(),
       "GET /api/v1/organisation/members": [fakeMember()],
       "GET /api/v1/organisation/invitations": [],
-      "POST /api/v1/organisation/invitations": fakeInvitation({ email: "new.acme@innovaluation.com" }),
+      "POST /api/v1/organisation/invitations": fakeInvitation({ email: "new.acme@innovaluation.enterprises" }),
     });
     const user = userEvent.setup();
 
     renderWithMe(<TeamPage />, fakeMe());
-    await user.type(await screen.findByLabelText("Email"), "new.acme@innovaluation.com");
+    await user.type(await screen.findByLabelText("Email"), "new.acme@innovaluation.enterprises");
     await user.selectOptions(screen.getByLabelText("Role"), "member");
     await user.click(screen.getByRole("button", { name: "Send invitation" }));
 
     expect(calls.at(-1)).toMatchObject({
       method: "POST",
       path: "/api/v1/organisation/invitations",
-      body: { email: "new.acme@innovaluation.com", role: "member" },
+      body: { email: "new.acme@innovaluation.enterprises", role: "member" },
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Invitation sent to new.acme@innovaluation.com.",
+      "Invitation sent to new.acme@innovaluation.enterprises.",
     );
     const waiting = screen.getByRole("heading", { name: "Invitations waiting" });
     expect(waiting).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("TeamPage", () => {
     const member = fakeMember({
       id: "66666666-6666-6666-6666-666666666666",
       name: "Mia Member",
-      email: "mia.acme@innovaluation.com",
+      email: "mia.acme@innovaluation.enterprises",
       role: "member",
     });
     const calls = stubApi({
@@ -96,14 +96,14 @@ describe("TeamPage", () => {
       method: "DELETE",
       path: "/api/v1/organisation/invitations/44444444-4444-4444-4444-444444444444",
     });
-    expect(screen.queryByText("new.acme@innovaluation.com")).not.toBeInTheDocument();
+    expect(screen.queryByText("new.acme@innovaluation.enterprises")).not.toBeInTheDocument();
   });
 
   it("removes a member after an inline confirmation", async () => {
     const member = fakeMember({
       id: "66666666-6666-6666-6666-666666666666",
       name: "Mia Member",
-      email: "mia.acme@innovaluation.com",
+      email: "mia.acme@innovaluation.enterprises",
       role: "member",
     });
     const calls = stubApi({
@@ -132,13 +132,13 @@ describe("TeamPage", () => {
     const mia = fakeMember({
       id: "66666666-6666-6666-6666-666666666666",
       name: "Mia Member",
-      email: "mia.acme@innovaluation.com",
+      email: "mia.acme@innovaluation.enterprises",
       role: "member",
     });
     const noah = fakeMember({
       id: "77777777-7777-7777-7777-777777777777",
       name: "Noah Member",
-      email: "noah.acme@innovaluation.com",
+      email: "noah.acme@innovaluation.enterprises",
       role: "member",
     });
     let releaseRemove: () => void = () => { };
@@ -182,7 +182,7 @@ describe("TeamPage", () => {
     const mia = fakeMember({
       id: "66666666-6666-6666-6666-666666666666",
       name: "Mia Member",
-      email: "mia.acme@innovaluation.com",
+      email: "mia.acme@innovaluation.enterprises",
       role: "member",
     });
     stubApi({
