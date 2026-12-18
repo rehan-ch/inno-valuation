@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Release the app to the server (P8.05). Steps and reasons: docs/architecture/hosting.md.
+#
+#   RELEASE_HOST=ubuntu@203.0.113.10 RELEASE_DOMAIN=app.example.com bin/release
+#
+# Builds both images from the commit that is checked out, sends them and the deploy/
+# folder to the server over SSH, lets the server back up its database, run the database
+# updates and start the new release, then runs the smoke test against the live address.
+#
+#   RELEASE_HOST    the server's SSH address (user@host, or a name from ~/.ssh/config)
+#   RELEASE_DOMAIN  the site's web address, without https://
+#   RELEASE_SSH_KEY optional: the key file, when ~/.ssh/config does not name it
+#
+#   bin/release --rollback   go back to the release before this one (images only: a
+#                            database update is not undone; see the hosting notes)
+#
+# Only a clean checkout of main is released, so the server never runs code that is not in
+# the repository. RELEASE_ALLOW_ANY=1 lifts that for a first try from a branch.
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO"
+
+say() { printf '\n==> %s\n' "$*"; }
+fail() { printf 'bin/release: %s\n' "$*" >&2; exit 1; }
+
+host="${RELEASE_HOST:-}"
+domain="${RELEASE_DOMAIN:-}"
+[ -n "$host" ] || fail "set RELEASE_HOST (for example ubuntu@203.0.113.10)"
+[ -n "$domain" ] || fail "set RELEASE_DOMAIN (for example app.example.com)"
+case "$domain" in *://* | */*) fail "RELEASE_DOMAIN is the bare address, without https:// or a path" ;; esac
+
+ssh_options=(-o BatchMode=yes -o ConnectTimeout=15)
+[ -z "${RELEASE_SSH_KEY:-}" ] || ssh_options+=(-i "$RELEASE_SSH_KEY")
+remote() { ssh "${ssh_options[@]}" "$host" "$@"; }
+SERVER_ROOT=/srv/innovaluation
+
+if [ "${1:-}" = --rollback ]; then
+  previous="$(remote "cat $SERVER_ROOT/previous-release 2>/dev/null" || true)"
+  [ -n "$previous" ] || fail "the server names no earlier release"
+  say "Going back to release $previous"
+  remote "sudo $SERVER_ROOT/deploy/server/release.sh '$previous'"
+  bin/smoke-test "https://$domain"
+  exit 0
+fi
+
+if [ "${RELEASE_ALLOW_ANY:-}" != 1 ]; then
+  [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || fail "releases are made from main (RELEASE_ALLOW_ANY=1 to try a branch)"
+  [ -z "$(git status --porcelain)" ] || fail "the checkout has changes that are not committed"
+fi
+tag="$(git rev-parse --short=12 HEAD)"
+# A try from a checkout with changes that are not committed says so in its name.
+[ -z "$(git status --porcelain)" ] || tag="$tag-uncommitted"
+
+say "Reaching $host"
+remote "test -d $SERVER_ROOT/deploy && sudo test -s $SERVER_ROOT/settings.env" \
+  || fail "the server is not prepared: run deploy/server/setup.sh there and fill in $SERVER_ROOT/settings.env"
+
+say "Building release $tag"
+docker build -f backend/Dockerfile -t "innovaluation-backend:$tag" .
+docker build -t "innovaluation-web:$tag" --build-arg "NEXT_PUBLIC_API_BASE_URL=https://$domain" frontend
+
+say "Sending the images (a few minutes on a slow line)"
+docker save "innovaluation-backend:$tag" "innovaluation-web:$tag" | gzip \
+  | remote "gunzip | sudo docker load"
+
+say "Sending the deploy folder"
+rsync --archive --delete --exclude trial --exclude trial.yml \
+  -e "ssh ${ssh_options[*]}" deploy/ "$host:$SERVER_ROOT/deploy/"
+
+say "Releasing on the server"
+remote "sudo $SERVER_ROOT/deploy/server/release.sh '$tag'"
+
+say "Smoke test"
+bin/smoke-test "https://$domain"
+echo
+echo "Release $tag is live on https://$domain. To go back: bin/release --rollback"

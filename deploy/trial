@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Try the live setup on this machine (P8.05): the same compose file, proxy and scripts
+# the server uses, started as "production", with an S3 stand-in instead of AWS.
+#
+#   deploy/trial up      build both images, release them, smoke test, back up the
+#                        database and prove the backup restores
+#   deploy/trial down    remove the trial and everything it stored
+#
+# The site answers as https://app.innovaluation.test on 127.0.0.1:8443, with a certificate
+# the proxy signed itself. To open it in Chrome:
+#
+#   google-chrome --user-data-dir=/tmp/trial-profile --ignore-certificate-errors \
+#     --host-resolver-rules="MAP app.innovaluation.test:443 127.0.0.1:8443" https://app.innovaluation.test
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO"
+
+DOMAIN=app.innovaluation.test
+TAG=trial
+export INNOVALUATION_ROOT="${TRIAL_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/innovaluation-trial}"
+export INNOVALUATION_PROJECT=innovaluation-trial
+export INNOVALUATION_EXTRA_COMPOSE_FILES="$REPO/deploy/trial.yml"
+# The release script clears old images off a server; here that would take a developer's own.
+export INNOVALUATION_KEEP_IMAGES=1
+# The scripts' own calls to S3 (backups) go to the stand-in too.
+export AWS_ENDPOINT_URL_S3=http://127.0.0.1:9090 AWS_ACCESS_KEY_ID=trial AWS_SECRET_ACCESS_KEY=trial
+settings="$INNOVALUATION_ROOT/settings.env"
+
+say() { printf '\n==> %s\n' "$*"; }
+
+case "${1:-}" in
+  down)
+    if [ -f "$settings" ]; then
+      IMAGE_TAG=$TAG docker compose --project-name "$INNOVALUATION_PROJECT" --env-file "$settings" \
+        -f deploy/compose.yml -f deploy/trial.yml --profile release down --volumes --remove-orphans
+    fi
+    rm -rf "$INNOVALUATION_ROOT"
+    echo "The trial is removed."
+    exit 0
+    ;;
+  up) ;;
+  *) echo "usage: deploy/trial up|down" >&2; exit 2 ;;
+esac
+
+command -v aws >/dev/null || { echo "deploy/trial: the AWS command line (aws) is needed for the backup step" >&2; exit 1; }
+
+say "Building the images"
+docker build --quiet -f backend/Dockerfile -t "innovaluation-backend:$TAG" .
+docker build --quiet -t "innovaluation-web:$TAG" --build-arg "NEXT_PUBLIC_API_BASE_URL=https://$DOMAIN" frontend
+
+mkdir -p "$INNOVALUATION_ROOT"
+if [ ! -f "$settings" ]; then
+  umask 077
+  cat > "$settings" <<SETTINGS
+ENVIRONMENT=production
+SITE_DOMAIN=$DOMAIN
+ACME_EMAIL=internal
+SECRET_KEY=$(openssl rand -hex 32)
+POSTGRES_PASSWORD=$(openssl rand -hex 16)
+FILE_STORAGE_BUCKET=innovaluation-trial
+AWS_DEFAULT_REGION=us-east-1
+SETTINGS
+fi
+
+say "Release (as the server does it)"
+deploy/server/release.sh "$TAG"
+
+say "Smoke test"
+SMOKE_CURL_ARGS="--insecure --connect-to $DOMAIN:443:127.0.0.1:8443 --connect-to $DOMAIN:80:127.0.0.1:8480" \
+  bin/smoke-test "https://$DOMAIN"
+
+say "Backup, and proof that it restores"
+deploy/server/backup.sh
+deploy/server/restore.sh --check latest
+
+say "The trial is up: https://$DOMAIN on 127.0.0.1:8443 (see the top of deploy/trial). Remove it with: deploy/trial down"

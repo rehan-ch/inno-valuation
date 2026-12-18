@@ -82,7 +82,7 @@ export function stubApi(handlers: Record<string, Handler>): RecordedCall[] {
 export function fakeMe(overrides: Partial<MeOut> = {}): MeOut {
   return {
     id: "11111111-1111-1111-1111-111111111111",
-    email: "owner@example.com",
+    email: "owner.acme@innovaluation.com",
     name: "Olive Owner",
     email_verified: true,
     active_organisation_id: "22222222-2222-2222-2222-222222222222",
@@ -128,7 +128,7 @@ export function fakeMember(overrides: Partial<MemberOut> = {}): MemberOut {
     id: "33333333-3333-3333-3333-333333333333",
     user_id: "11111111-1111-1111-1111-111111111111",
     name: "Olive Owner",
-    email: "owner@example.com",
+    email: "owner.acme@innovaluation.com",
     role: "owner",
     joined_at: "2026-10-01T10:00:00Z",
     ...overrides,
@@ -140,7 +140,7 @@ export function fakeInvitation(
 ): InvitationOut {
   return {
     id: "44444444-4444-4444-4444-444444444444",
-    email: "new@example.com",
+    email: "new.acme@innovaluation.com",
     role: "member",
     invited_by_name: "Olive Owner",
     created_at: "2026-10-14T10:00:00Z",
@@ -155,7 +155,7 @@ export function fakeGrant(
 ): ConsultantGrantOut {
   return {
     id: "55555555-5555-5555-5555-555555555555",
-    email: "amy@example.com",
+    email: "amy.acme@innovaluation.com",
     status: "waiting",
     expires_at: "2026-12-31T23:59:59Z",
     created_at: "2026-10-14T10:00:00Z",

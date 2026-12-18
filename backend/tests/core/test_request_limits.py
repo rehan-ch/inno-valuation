@@ -131,7 +131,7 @@ def test_chunks_are_added_up() -> None:
 def test_a_real_route_refuses_an_oversized_body_before_validating_it() -> None:
     response = TestClient(app).post(
         "/api/v1/auth/sign-in",
-        json={"email": "a@example.com", "password": "p" * (MAX_BODY_BYTES + 1)},
+        json={"email": "a.acme@innovaluation.com", "password": "p" * (MAX_BODY_BYTES + 1)},
     )
     assert response.status_code == 413
     assert response.json() == TOO_LARGE

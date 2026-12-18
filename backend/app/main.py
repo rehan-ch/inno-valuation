@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 
 from fastapi import FastAPI
@@ -8,7 +9,7 @@ from app.core.errors import UnhandledErrorMiddleware, register_exception_handler
 from app.core.request_limits import BodySizeLimitMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.core.sessions import CSRF_HEADER
-from app.core.settings import get_settings
+from app.core.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +24,41 @@ CORS_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 CORS_HEADERS = ("Content-Type", CSRF_HEADER)
 
 
+def check_proxy_trust(settings: Settings) -> None:
+    """A deployed API sits behind the host's proxy (the web server that holds the HTTPS
+    certificate, or a load balancer) and must be told which addresses are that proxy's
+    (``FORWARDED_ALLOW_IPS``, which uvicorn reads): the sign-in limit counts by the
+    visitor's address. Unset, every visitor would share the proxy's address and the limit
+    would refuse everyone; trusting every address would let a visitor pick the address
+    they are counted under. Either way the API refuses to start. Only the API needs it:
+    the worker and the database updates take no requests."""
+    if not settings.is_deployed:
+        return
+    entries = [entry.strip() for entry in settings.forwarded_allow_ips.split(",")]
+    entries = [entry for entry in entries if entry]
+    if not entries:
+        raise RuntimeError(
+            f"FORWARDED_ALLOW_IPS must be set in {settings.environment}: the addresses or "
+            "networks of the proxy in front of the API, for example 10.0.0.0/16."
+        )
+    for entry in entries:
+        try:
+            network = ipaddress.ip_network(entry, strict=False)
+        except ValueError:
+            raise RuntimeError(
+                f"FORWARDED_ALLOW_IPS: {entry!r} is not an address or a network. Name the "
+                "proxy's own addresses or network, for example 10.0.0.0/16."
+            ) from None
+        if network.prefixlen == 0:
+            raise RuntimeError(
+                f"FORWARDED_ALLOW_IPS: {entry!r} trusts every address, so a visitor could "
+                "choose the address the sign-in limit sees. Name the proxy's network."
+            )
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+    check_proxy_trust(settings)
     if settings.is_deployed and not settings.resend_api_key:
         # Account emails will fail (loudly, in the task) until the key is set.
         logger.error("RESEND_API_KEY is not set: verification and reset emails cannot be sent.")

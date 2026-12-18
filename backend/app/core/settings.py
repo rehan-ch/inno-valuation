@@ -74,15 +74,28 @@ class Settings(BaseSettings):
     dev_mail_web_url: str = "http://localhost:8025"
     dev_email_open_browser: bool = True
 
-    # Where generated files (PDF reports) are kept on this machine. Development and tests
-    # only: a deployed site needs durable object storage, chosen with the hosting (Phase 8).
+    # Where generated files (PDF reports) are kept. A deployed site names an S3 bucket:
+    # the API and the worker are separate containers, and a container's own folder is lost
+    # at the next release. The containers' role gives access; no key is set here. Without a
+    # bucket (development and tests) files go to the folder on this machine.
+    file_storage_bucket: str = ""
     file_storage_dir: Path = BACKEND_DIR / "var" / "files"
+
+    # The proxies whose word on a visitor's address is trusted (their addresses or
+    # networks, comma-separated). uvicorn reads the same variable; it is read here only so
+    # that a deployed API can refuse to start without it (see ``app.main``).
+    forwarded_allow_ips: str = ""
 
     # Sessions. A session lasts a fixed time from sign-in; switching organisation keeps
     # the original end time.
     session_lifetime_days: int = Field(default=7, ge=1, le=30)
     # The version of the terms of use a new account accepts. Change it when the terms change.
     terms_version: str = "2026-10-13"
+
+    @field_validator("file_storage_bucket", "forwarded_allow_ips")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()
 
     @field_validator("frontend_origin")
     @classmethod
@@ -126,6 +139,17 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"FRONTEND_ORIGIN must be an https origin that is not localhost in "
                 f"{self.environment}, for example https://app.example.com."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _check_file_storage(self) -> "Settings":
+        """A deployed site keeps its files in a bucket. In a container's own folder the
+        worker's reports would be out of the API's reach and gone at the next release."""
+        if self.is_deployed and not self.file_storage_bucket:
+            raise ValueError(
+                f"FILE_STORAGE_BUCKET must name the S3 bucket for report files in "
+                f"{self.environment}."
             )
         return self
 

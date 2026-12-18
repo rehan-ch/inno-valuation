@@ -38,9 +38,11 @@ def world(db_engine: Engine) -> Iterator[World]:
     now = datetime.now(UTC)
     with Session(db_engine) as session:
         org = Organisation(name=f"Race {suffix}")
-        admin = User(email=f"admin-{suffix}@example.com", name="Admin", password_hash="x")
+        admin = User(
+            email=f"admin-{suffix}.acme@innovaluation.com", name="Admin", password_hash="x"
+        )
         invitee = User(
-            email=f"invitee-{suffix}@example.com",
+            email=f"invitee-{suffix}.acme@innovaluation.com",
             name="Invitee",
             password_hash="x",
             email_verified_at=now,

@@ -8,7 +8,8 @@ not a client's first request. It needs no database, no Redis and no network:
   it are listed, so an image that dropped one shows it;
 - every AI touchpoint the worker can run has its settings and its prompt, and every file
   the prompt includes, at any depth, is there;
-- the PDF libraries and the report's own fonts are there, proven by drawing a page.
+- the PDF libraries and the report's own fonts are there, proven by drawing a page;
+- the store for report files can be built: the AWS SDK and its description of S3 are there.
 
 Prints one line per check and exits 0, or says what is missing and exits 1.
 """
@@ -121,10 +122,35 @@ def _pdf() -> str:
     return f"a page drawn, {len(fonts)} report fonts and the report template found"
 
 
+def _files() -> str:
+    import boto3  # noqa: PLC0415
+
+    from app.core.storage import S3FileStorage  # noqa: PLC0415
+
+    # Building a client reads the SDK's own files and reaches nothing. The region and the
+    # key are only so that it asks the machine for neither.
+    client = boto3.client(
+        "s3",
+        region_name="us-east-1",
+        aws_access_key_id="selfcheck",
+        aws_secret_access_key="selfcheck",  # noqa: S106 (not a key)
+    )
+    storage = S3FileStorage("selfcheck", client)
+    missing = [
+        operation
+        for operation in ("put_object", "get_object", "delete_object")
+        if not hasattr(storage.client, operation)
+    ]
+    if missing:
+        raise RuntimeError(f"the S3 client has no {', '.join(missing)}")
+    return "the S3 store for report files can be built"
+
+
 CHECKS: tuple[tuple[str, Callable[[], str]], ...] = (
     ("question set", _question_set),
     ("AI", _ai),
     ("PDF", _pdf),
+    ("files", _files),
 )
 
 

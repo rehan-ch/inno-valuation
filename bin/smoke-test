@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Is the deployed site up and locked down? (P8.05) Run after every release by bin/release,
+# and by hand:
+#
+#   bin/smoke-test https://app.example.com
+#
+# Checks what a visitor's browser would meet first: the website and the API answer on the
+# one address, plain http is sent to https, the API docs are not served, and the security
+# headers are on. It signs in nowhere and changes nothing.
+#
+# SMOKE_CURL_ARGS adds curl options, for a site whose name does not resolve yet.
+set -euo pipefail
+
+base="${1:-}"
+case "$base" in
+  https://*) base="${base%/}" ;;
+  *) echo "usage: bin/smoke-test https://app.example.com" >&2; exit 2 ;;
+esac
+host="${base#https://}"
+# shellcheck disable=SC2206
+extra=(${SMOKE_CURL_ARGS:-})
+
+failed=0
+ok() { printf 'ok    %s\n' "$*"; }
+bad() { printf 'FAIL  %s\n' "$*"; failed=1; }
+get() { curl --silent --show-error --max-time 20 "${extra[@]}" "$@"; }
+status() { get --output /dev/null --write-out '%{http_code}' "$@" || true; }
+headers() { get --output /dev/null --dump-header - "$@" | tr -d '\r' | tr '[:upper:]' '[:lower:]' || true; }
+
+code="$(status "$base/health")"
+[ "$code" = 200 ] && ok "website answers ($base/health)" || bad "website health: HTTP $code"
+
+body="$(get "$base/api/v1/health" || true)"
+case "$body" in
+  *'"database":"ok"'*) ok "API answers and reaches its database ($base/api/v1/health)" ;;
+  *) bad "API health: ${body:-no answer}" ;;
+esac
+
+code="$(status "$base/")"
+[ "$code" = 200 ] && ok "front page loads" || bad "front page: HTTP $code"
+
+for path in /docs /redoc /openapi.json /api/v1/docs; do
+  code="$(status "$base$path")"
+  [ "$code" = 404 ] && ok "$path is not served" || bad "$path: HTTP $code (expected 404)"
+done
+
+page="$(headers "$base/")"
+api="$(headers "$base/api/v1/health")"
+for header in strict-transport-security content-security-policy x-content-type-options; do
+  grep -q "^$header:" <<<"$page" && ok "website sends $header" || bad "website does not send $header"
+  grep -q "^$header:" <<<"$api" && ok "API sends $header" || bad "API does not send $header"
+done
+grep -q "^content-security-policy:.*nonce-" <<<"$page" \
+  && ok "website's content policy carries a nonce" || bad "website's content policy has no nonce"
+
+redirect="$(get --output /dev/null --write-out '%{http_code} %{redirect_url}' "http://$host/" || true)"
+case "$redirect" in
+  30[18]\ https://*) ok "plain http is sent to https" ;;
+  *) bad "plain http: ${redirect:-no answer} (expected a redirect to https)" ;;
+esac
+
+# Another site's page may not call the API with the visitor's cookies.
+cors="$(headers -H 'Origin: https://elsewhere.example' "$base/api/v1/health")"
+grep -q '^access-control-allow-origin:' <<<"$cors" \
+  && bad "the API allows another site's origin" || ok "the API allows no other site's origin"
+
+[ "$failed" = 0 ] && echo "smoke test passed: $base" || { echo "smoke test FAILED: $base" >&2; exit 1; }

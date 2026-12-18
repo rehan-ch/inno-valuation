@@ -74,13 +74,13 @@ def test_update_name_rejects_control_characters(client: TestClient, name: str) -
 
 
 def test_update_name_rejects_blank_and_other_fields(client: TestClient) -> None:
-    signed_in(client, verified_user(email="person@example.com"))
+    signed_in(client, verified_user(email="person.acme@innovaluation.com"))
     assert client.patch(ME, json={"name": " "}, headers=csrf(client)).status_code == 422
     response = client.patch(
-        ME, json={"name": "Ok", "email": "other@example.com"}, headers=csrf(client)
+        ME, json={"name": "Ok", "email": "other.acme@innovaluation.com"}, headers=csrf(client)
     )
     assert response.status_code == 422
-    assert client.get(ME).json()["email"] == "person@example.com"
+    assert client.get(ME).json()["email"] == "person.acme@innovaluation.com"
 
 
 def test_switch_active_organisation(client: TestClient) -> None:

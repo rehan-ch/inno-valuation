@@ -11,7 +11,7 @@ vi.mock("next/navigation", async () => (await import("@/test/navigation")).navig
 
 async function fillAndSubmit() {
   const user = userEvent.setup();
-  await user.type(screen.getByRole("textbox", { name: "Email address" }), "owner@example.com");
+  await user.type(screen.getByRole("textbox", { name: "Email address" }), "owner.acme@innovaluation.com");
   await user.type(screen.getByLabelText("Password", { exact: true }), "a-long-password");
   await user.click(screen.getByRole("button", { name: "Sign in to workspace" }));
 }
@@ -28,7 +28,7 @@ describe("SignInForm", () => {
     render(<SignInForm />);
     await fillAndSubmit();
 
-    expect(calls[0]?.body).toEqual({ email: "owner@example.com", password: "a-long-password" });
+    expect(calls[0]?.body).toEqual({ email: "owner.acme@innovaluation.com", password: "a-long-password" });
     expect(routerPush).toHaveBeenCalledWith("/dashboard");
   });
 
@@ -118,7 +118,7 @@ describe("SignInForm", () => {
 
     expect(calls.at(-1)).toMatchObject({
       path: "/api/v1/auth/verify-email/resend",
-      body: { email: "owner@example.com" },
+      body: { email: "owner.acme@innovaluation.com" },
     });
     expect(await screen.findByRole("status")).toHaveTextContent("Check your inbox");
   });

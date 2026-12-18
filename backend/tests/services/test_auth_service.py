@@ -23,8 +23,10 @@ from tests.factories import (
 
 
 def test_sign_up_then_verify(db: Session, outbox: MemoryEmailBackend) -> None:
-    auth.sign_up(db, email=" Someone@Example.com", name="Someone", password=TEST_PASSWORD)
-    user = db.scalars(select(User).where(User.email == "someone@example.com")).one()
+    auth.sign_up(
+        db, email=" Someone.acme@Innovaluation.com", name="Someone", password=TEST_PASSWORD
+    )
+    user = db.scalars(select(User).where(User.email == "someone.acme@innovaluation.com")).one()
     assert user.session_version == 1
     [message] = outbox.outbox
     token = message.link.split("#token=", 1)[1]
@@ -69,8 +71,8 @@ def test_stale_contested_link_cannot_change_a_verified_users_password(db: Sessio
 
 
 def test_failed_sign_in_audit(db: Session) -> None:
-    user = verified_user(email="known@example.com")
-    for email in ("nobody@example.com", "known@example.com"):
+    user = verified_user(email="known.acme@innovaluation.com")
+    for email in ("nobody.acme@innovaluation.com", "known.acme@innovaluation.com"):
         with pytest.raises(AppError) as info:
             auth.sign_in(db, email=email, password="wrong password")
         assert info.value.code == "invalid_credentials"
@@ -83,8 +85,8 @@ def test_failed_sign_in_audit(db: Session) -> None:
 
 
 def test_verify_email_bumps_the_session_version(db: Session, outbox: MemoryEmailBackend) -> None:
-    auth.sign_up(db, email="new@example.com", name="New", password=TEST_PASSWORD)
-    user = db.scalars(select(User).where(User.email == "new@example.com")).one()
+    auth.sign_up(db, email="new.acme@innovaluation.com", name="New", password=TEST_PASSWORD)
+    user = db.scalars(select(User).where(User.email == "new.acme@innovaluation.com")).one()
     auth.verify_email(
         db,
         token=outbox.outbox[0].link.split("#token=", 1)[1],
@@ -94,8 +96,10 @@ def test_verify_email_bumps_the_session_version(db: Session, outbox: MemoryEmail
 
 
 def test_disabled_account_sign_up_changes_nothing(db: Session, outbox: MemoryEmailBackend) -> None:
-    user = UserFactory.create(email="gone@example.com", is_active=False)
-    auth.sign_up(db, email="gone@example.com", name="Someone", password="another password")
+    user = UserFactory.create(email="gone.acme@innovaluation.com", is_active=False)
+    auth.sign_up(
+        db, email="gone.acme@innovaluation.com", name="Someone", password="another password"
+    )
     assert outbox.outbox == []
     assert user.name != "Someone"
 
@@ -123,7 +127,7 @@ def test_sign_in_refused_when_password_sign_in_is_off(
 ) -> None:
     monkeypatch.setattr(auth, "PASSWORD_SIGN_IN_ENABLED", False)
     with pytest.raises(AppError) as info:
-        auth.sign_in(db, email="a@example.com", password=TEST_PASSWORD)
+        auth.sign_in(db, email="a.acme@innovaluation.com", password=TEST_PASSWORD)
     assert info.value.code == "password_sign_in_disabled"
 
 

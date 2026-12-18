@@ -1,0 +1,148 @@
+# Hosting
+
+How the app runs live, how a release gets there, and how to get the data back. Phase 8, P8.05. The images themselves are described in `docker.md`.
+
+## The setup
+
+One small server on AWS runs everything, in Docker (`deploy/compose.yml`):
+
+| Service | What it is | Reachable from outside |
+|---|---|---|
+| `proxy` | Caddy. Holds the HTTPS certificate (from Let's Encrypt, renewed by itself), sends plain http to https, and passes paths under `/api/` to the API and everything else to the website. | Yes: ports 80 and 443 |
+| `web` | The website image. | No |
+| `api` | The backend image, as the API. | No |
+| `worker` | The backend image, as the background worker: one job at a time. | No |
+| `postgres` | The database, on the server's disk. | No |
+| `redis` | The queue of background jobs and the request limits, kept on disk. | No |
+
+Outside the server, one private S3 bucket holds the report files (`reports/...`) and the database backups (`backups/db/...`). The server's role gives access to it; no AWS key is stored anywhere.
+
+Why one server and not a load balancer with a managed database: the hosting has to fit the AWS free credits (decisions 2026-12-17). What that gives up is named under "Not there yet".
+
+Two things in this setup are easy to get wrong and are checked by the code:
+
+- **One address.** The website and the API share one host (`docker.md`, "One address"). The proxy does the routing; `FRONTEND_ORIGIN` and the website image's `NEXT_PUBLIC_API_BASE_URL` are both `https://<the address>`.
+- **Whose word on a visitor's address.** The API trusts only the proxy (`FORWARDED_ALLOW_IPS` is the proxy's fixed address on the Docker network, `10.89.0.2`). The proxy writes `X-Forwarded-For` itself and drops what a visitor sent. The Docker network hands other containers addresses from the upper half only, so nothing else can be given the proxy's address.
+
+## What has to exist on AWS
+
+| Resource | Settings that matter |
+|---|---|
+| S3 bucket | Same region as the server (see "The region" below). Block all public access. Default encryption. Versioning on. |
+| IAM role for the server | `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on the bucket's objects and `s3:ListBucket` on the bucket. |
+| Security group | In: TCP 80 and 443 from anywhere, TCP 22 from the developer's address only. Out: all. |
+| Key pair | For SSH. |
+| EC2 server | `t3.small` (2 GB), Ubuntu Server 24.04 LTS (x86_64), 20 GB gp3 disk, encrypted (it can be made larger later without stopping the server). The role, the security group and the key pair attached. Metadata version "V2 only" and **metadata response hop limit 2**: with 1, the containers cannot reach the role and report files fail. |
+| Elastic IP | Attached to the server, so its address survives a stop and start. |
+| DNS record | An `A` record for the site's address, pointing at the Elastic IP. It must be in place before the first release: the certificate is asked for when the proxy starts. |
+
+Optional: a lifecycle rule on the bucket that deletes objects under `backups/` after 30 days and earlier versions after 30 days; an AWS Budgets alert.
+
+Not needed: a load balancer, RDS, ElastiCache, a NAT gateway, a certificate in ACM, Secrets Manager.
+
+## Preparing a new server, once
+
+1. Copy the `deploy/` folder to the server and run the set-up script. It installs Docker and the AWS command line, adds 2 GB of swap, makes `/srv/innovaluation` and sets the nightly backup.
+
+   ```bash
+   rsync -a deploy/ ubuntu@<server>:deploy/
+   ssh ubuntu@<server> 'sudo deploy/server/setup.sh'
+   ```
+
+2. Fill in the server's settings, `/srv/innovaluation/settings.env` (owner root, mode 600), from `deploy/settings.example`. Make `SECRET_KEY` and `POSTGRES_PASSWORD` on the server with `openssl rand -hex 32`; they are written nowhere else. `POSTGRES_PASSWORD` is fixed once the database has been made.
+
+3. Check that the server reaches the bucket through its role: `aws s3 ls s3://<bucket>/` on the server answers without an error.
+
+## Releasing
+
+From a developer's machine, on a clean checkout of `main`:
+
+```bash
+RELEASE_HOST=ubuntu@<server> RELEASE_DOMAIN=<the address> bin/release
+```
+
+It builds both images from the commit that is checked out (the tag is the commit's id), sends them and the `deploy/` folder over SSH, and runs `deploy/server/release.sh` on the server, which:
+
+1. backs up the database to S3 (skipped on the very first release);
+2. runs the database updates (`alembic upgrade head`); if they fail, nothing is replaced and the release before stays in use;
+3. replaces the API, the worker and the website and waits until each answers its health check;
+4. keeps the images of this release and the one before it, and removes older ones.
+
+Then `bin/smoke-test` runs against the live address: the website and the API answer on the one address, plain http goes to https, the API docs are not served, the security headers are on, and the API allows no other site's origin. It signs in nowhere and changes nothing. Run it by hand at any time: `bin/smoke-test https://<the address>`.
+
+A release replaces the containers one after another, so the site is away for some seconds. Deploying a release that changes `SECRET_KEY` signs everyone out.
+
+### Going back
+
+```bash
+RELEASE_HOST=ubuntu@<server> RELEASE_DOMAIN=<the address> bin/release --rollback
+```
+
+starts the images of the release before. It does not undo a database update. If the newer release changed the database in a way the older code cannot read, restore the backup that was made just before that release (below); everything written since is lost, so prefer fixing forward.
+
+## Backups and restore
+
+- **When:** every night at 02:30 UTC (a systemd timer, `innovaluation-backup.timer`) and before every release. By hand: `sudo /srv/innovaluation/deploy/server/backup.sh`.
+- **What:** the whole database, in Postgres's own format, to `s3://<bucket>/backups/db/<year>/<month>/`. The script lists the file's contents before uploading and refuses a dump with no table data. The newest backup also stays on the server.
+- **Report files** are not in the backup: they are in the same bucket already, and with versioning on, a deleted file can be brought back. A report whose file is lost can be made again from its stored snapshot.
+- **Proving a backup restores**, without touching live data:
+
+  ```bash
+  sudo /srv/innovaluation/deploy/server/restore.sh --check latest
+  ```
+
+  restores into a scratch database, prints how many rows each table holds, and drops it again. Do this after the first release and now and then after.
+- **Restoring for real:**
+
+  ```bash
+  sudo /srv/innovaluation/deploy/server/restore.sh --replace latest
+  ```
+
+  (or a key in the bucket, or a file). It asks for the site's address to be typed, stops the API and the worker, replaces the database and starts them again. Everything written since the backup is lost.
+- **If the server itself is lost:** make a new one as above with the same settings file contents, release, then restore the newest backup. The certificate is asked for again by itself. So keep a copy of the settings file's secrets somewhere safe that is not the server; without `SECRET_KEY` everyone is signed out, which is the only loss.
+
+## Looking at the running app
+
+On the server, `dc` below stands for `sudo /srv/innovaluation/deploy/server/dc`, which is `docker compose` with the live setup's settings and the release in use:
+
+- `dc ps`: each service and whether it is healthy.
+- `dc logs --tail 100 api` (or `worker`, `web`, `proxy`): the latest log lines. Each container keeps about 50 MB of log and drops the oldest.
+- `systemctl list-timers innovaluation-backup.timer` and `journalctl -u innovaluation-backup`: when the backup last ran and what it said.
+
+The app's own logs name records by id and never carry a client's text (`log_privacy.py`); the proxy's access log leaves out cookies and the request token.
+
+## Trying all of this on a developer's machine
+
+```bash
+deploy/trial up     # build, release, smoke test, backup, restore check
+deploy/trial down   # remove it
+```
+
+runs the same compose file, proxy and server scripts as "production", with an S3 stand-in in place of AWS and a certificate the proxy signs itself. The top of `deploy/trial` says how to open it in a browser. Checked this way on 2026-12-17, with the demo company's data copied in by `restore.sh --replace`: sign-in, a saved change and a PDF report (drawn by the worker, stored in the bucket, downloaded through the API) all worked in a browser on the one address, with no console error and no failed request; a forged `X-Forwarded-For` did not reach the API; a second release on top of the first backed up first, and releasing the earlier tag again brought it back. The whole app used about 560 MB of memory after that light use.
+
+## The region
+
+Asia Pacific (Sydney), `ap-southeast-2`, and it is not a choice. The account is on AWS's newer sign-up, where the console has no region menu: AWS picked the region from the account's contact address when it was opened, and it stays. A different region needs the account moved to a paid plan and its "advanced features" switched on, which cannot be undone; not worth it for this. `AWS_DEFAULT_REGION` in the settings file is `ap-southeast-2`.
+
+## Cost and the credits
+
+About 25 US dollars a month in Sydney (server about 19.30, a 20 GB disk about 1.90, public address about 3.65, S3 cents). The server's hourly price, 0.0264, is from two price-comparison sites on 2026-12-17; the disk and address prices are from memory. The console showed 100 US dollars of credits and 127 days remaining on 2026-12-17; at this rate the credits last about 122 days. AWS closes an account on its free plan when the credits or the period run out, whichever comes first, unless it is moved to a paid plan, and keeps the data for 90 days after; so before mid-April 2027 the account has to be upgraded, or the app moved.
+
+## The server as it is
+
+Made by hand in the AWS console on 2026-12-17 and first released on 2026-12-18: one `t3.small` in Sydney with the Elastic IP `16.178.105.21`, the role `innovaluation-server` and the bucket `innovaluation-storage`.
+
+- **The address is a stand-in.** Nobody on the team could add a DNS record yet, so the site answers on `https://16-178-105-21.sslip.io`: sslip.io is a public service that turns an address written into a name back into that address, which is enough for Let's Encrypt to issue a certificate. Moving to the real address is one DNS record, `SITE_DOMAIN` in the settings file and one release with the new `RELEASE_DOMAIN` (the website image carries the address). Everyone signs in again after it, and links in emails sent before it stop working.
+- **Seen working on the server on 2026-12-18:** the set-up script and the whole of `bin/release`; the certificate; the smoke test (16 checks); the role reaching the bucket from the server and from inside a container; a backup to the bucket and `restore.sh --check latest` (23 tables); the API logging a visitor's real address and not a forged `X-Forwarded-For`; the public pages in a browser without an error. A PDF report went through the real bucket the same day, once the demo company was in.
+- **It holds the demo company, not client data.** With no email there is no way to make an account, so on 2026-12-18 the demo company (Northwind Outfitters, `docs/demo.md`) was seeded into a scratch database on a developer's machine, where the seed is allowed to run, and loaded into the then empty live database with `restore.sh --replace`. A platform admin account, `admin@innovaluation.com`, was added the same way. Their passwords were then set to new random ones on the server (the seed's password is public in this repository) and are kept only there, in `/srv/innovaluation/demo-accounts.txt` (root only). Before real clients use the site, remove the demo company or start from an empty database.
+- **Not seen yet on the server:** the nightly timer firing by itself, a second release and a rollback.
+- **SSH is open to one address only.** The security group lets port 22 in from the developer's IPv4 address at the time; when that address changes, the rule has to be replaced in the console (an IPv6 rule cannot be edited into an IPv4 one: delete it and add a new one).
+- **That first release was made from the branch with changes not yet committed** (its name ends in `-uncommitted`); the next one should come from `main`.
+
+## Not there yet
+
+- The real web address (above).
+- A separate staging server: there is none on this budget. The live server before it is announced is the staging, and `deploy/trial` is the rehearsal.
+- Monitoring from outside: nothing checks the site's address and tells someone when it stops answering, and no error tracker collects the API's errors. Docker restarts a container that stops.
+- Releases are run from a developer's machine, not by GitHub on its own.
+- Email needs `RESEND_API_KEY` and a verified sending address; the AI needs `ANTHROPIC_API_KEY`.
