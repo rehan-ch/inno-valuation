@@ -12,7 +12,7 @@ vi.mock("next/navigation", async () => (await import("@/test/navigation")).navig
 
 const PREVIEW: InvitationPreviewOut = {
   organisation_name: "Acme",
-  email: "owner@example.com",
+  email: "owner.acme@innovaluation.com",
   role: "member",
   expires_at: "2026-10-21T10:00:00Z",
 };
@@ -58,13 +58,13 @@ describe("AcceptInvitation", () => {
     setLocation("/invitations/accept#token=inv1");
     stubApi({
       "POST /api/v1/invitations/preview": PREVIEW,
-      "GET /api/v1/me": fakeMe({ email: "other@example.com" }),
+      "GET /api/v1/me": fakeMe({ email: "other.acme@innovaluation.com" }),
     });
 
     render(<AcceptInvitation />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This invitation is for owner@example.com, but you are signed in as other@example.com.",
+      "This invitation is for owner.acme@innovaluation.com, but you are signed in as other.acme@innovaluation.com.",
     );
   });
 

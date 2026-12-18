@@ -61,15 +61,15 @@ def test_grant_emails_the_consultant(
     admin, org = member(MembershipRole.ADMIN, name="Ada Admin")
     signed_in(client, admin)
     ends = datetime(2099, 3, 5, 23, 59, tzinfo=UTC)
-    response = _grant(client, " Amy@Example.com ", ends)
+    response = _grant(client, " Amy.acme@Innovaluation.com ", ends)
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["email"] == "amy@example.com"
+    assert body["email"] == "amy.acme@innovaluation.com"
     assert body["status"] == "waiting"
     assert body["accepted_at"] is None
 
     [message] = outbox.outbox
-    assert message.to == "amy@example.com"
+    assert message.to == "amy.acme@innovaluation.com"
     assert org.name in message.text
     assert "Ada Admin" in message.text
     assert "5 March 2099" in message.text
@@ -84,7 +84,7 @@ def test_grant_emails_the_consultant(
 def test_owner_can_grant_too(client: TestClient) -> None:
     owner, _ = member(MembershipRole.OWNER)
     signed_in(client, owner)
-    assert _grant(client, "amy@example.com").status_code == 201
+    assert _grant(client, "amy.acme@innovaluation.com").status_code == 201
 
 
 @pytest.mark.parametrize(
@@ -94,7 +94,7 @@ def test_only_owners_and_admins_manage_access(client: TestClient, role: Membersh
     user, org = member(role)
     grant = ConsultantGrantFactory.create(organisation=org)
     signed_in(client, user)
-    assert _grant(client, "amy@example.com").status_code == 403
+    assert _grant(client, "amy.acme@innovaluation.com").status_code == 403
     assert client.get(GRANTS).status_code == 403
     assert client.delete(f"{GRANTS}/{grant.id}", headers=csrf(client)).status_code == 403
 
@@ -112,7 +112,7 @@ def test_a_consultant_cannot_see_or_give_access(
     )
     signed_in(client, amy, org)
     assert client.get(ORG).json()["role"] == "consultant"
-    for response in (client.get(GRANTS), _grant(client, "friend@example.com")):
+    for response in (client.get(GRANTS), _grant(client, "friend.acme@innovaluation.com")):
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "forbidden"
     assert outbox.outbox == []
@@ -121,7 +121,7 @@ def test_a_consultant_cannot_see_or_give_access(
 def test_end_date_must_be_in_the_future(client: TestClient) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    response = _grant(client, "amy@example.com", _in(-1))
+    response = _grant(client, "amy.acme@innovaluation.com", _in(-1))
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_end_date"
 
@@ -129,11 +129,18 @@ def test_end_date_must_be_in_the_future(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        {"email": "amy@example.com"},
-        {"email": "amy@example.com", "expires_at": "2099-01-01T00:00:00"},  # no time zone
-        {"email": "amy@example.com", "expires_at": "soon"},
+        {"email": "amy.acme@innovaluation.com"},
+        {
+            "email": "amy.acme@innovaluation.com",
+            "expires_at": "2099-01-01T00:00:00",
+        },  # no time zone
+        {"email": "amy.acme@innovaluation.com", "expires_at": "soon"},
         {"email": "nope", "expires_at": "2099-01-01T00:00:00Z"},
-        {"email": "amy@example.com", "expires_at": "2099-01-01T00:00:00Z", "scope": "all"},
+        {
+            "email": "amy.acme@innovaluation.com",
+            "expires_at": "2099-01-01T00:00:00Z",
+            "scope": "all",
+        },
     ],
 )
 def test_grant_rejects_bad_input(client: TestClient, body: dict[str, Any]) -> None:
@@ -152,13 +159,13 @@ def test_cannot_grant_a_member(client: TestClient) -> None:
 def test_one_open_grant_per_email(client: TestClient) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    first = _grant(client, "amy@example.com").json()
-    response = _grant(client, "AMY@example.com")
+    first = _grant(client, "amy.acme@innovaluation.com").json()
+    response = _grant(client, "AMY.acme@innovaluation.com")
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "access_exists"
     # After revoking, access can be given again.
     client.delete(f"{GRANTS}/{first['id']}", headers=csrf(client))
-    assert _grant(client, "amy@example.com").status_code == 201
+    assert _grant(client, "amy.acme@innovaluation.com").status_code == 201
 
 
 def test_grants_are_limited_per_organisation(
@@ -167,15 +174,17 @@ def test_grants_are_limited_per_organisation(
     monkeypatch.setattr(consultant_access, "GRANT_LIMIT", 1)
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    assert _grant(client, "a@example.com").status_code == 201
-    assert _grant(client, "b@example.com").json()["error"]["code"] == "too_many_requests"
+    assert _grant(client, "a.acme@innovaluation.com").status_code == 201
+    assert _grant(client, "b.acme@innovaluation.com").json()["error"]["code"] == "too_many_requests"
 
 
 def test_list_shows_every_status(client: TestClient) -> None:
     admin, org = member(MembershipRole.ADMIN)
     now = datetime.now(UTC)
     consultant = verified_user()
-    ConsultantGrantFactory.create(organisation=org, consultant_email="waiting@example.com")
+    ConsultantGrantFactory.create(
+        organisation=org, consultant_email="waiting.acme@innovaluation.com"
+    )
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=consultant.email,
@@ -183,26 +192,28 @@ def test_list_shows_every_status(client: TestClient) -> None:
         accepted_at=now,
     )
     ConsultantGrantFactory.create(
-        organisation=org, consultant_email="ended@example.com", expires_at=now - timedelta(1)
+        organisation=org,
+        consultant_email="ended.acme@innovaluation.com",
+        expires_at=now - timedelta(1),
     )
     ConsultantGrantFactory.create(
-        organisation=org, consultant_email="revoked@example.com", revoked_at=now
+        organisation=org, consultant_email="revoked.acme@innovaluation.com", revoked_at=now
     )
-    ConsultantGrantFactory.create(consultant_email="other-org@example.com")
+    ConsultantGrantFactory.create(consultant_email="other-org.globex@innovaluation.com")
     signed_in(client, admin)
     rows = {r["email"]: r["status"] for r in client.get(GRANTS).json()}
     assert rows == {
-        "waiting@example.com": "waiting",
+        "waiting.acme@innovaluation.com": "waiting",
         consultant.email: "active",
-        "ended@example.com": "ended",
-        "revoked@example.com": "revoked",
+        "ended.acme@innovaluation.com": "ended",
+        "revoked.acme@innovaluation.com": "revoked",
     }
 
 
 def test_change_the_end_date(client: TestClient, db: Session) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    grant_id = _grant(client, "amy@example.com").json()["id"]
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
     later = _in(90)
     response = client.patch(
         f"{GRANTS}/{grant_id}", json={"expires_at": later.isoformat()}, headers=csrf(client)
@@ -231,7 +242,7 @@ def test_ended_or_revoked_access_cannot_be_changed(client: TestClient) -> None:
 def test_revoking_twice_records_once(client: TestClient, db: Session) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    grant_id = _grant(client, "amy@example.com").json()["id"]
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
     for _ in range(2):
         response = client.delete(f"{GRANTS}/{grant_id}", headers=csrf(client))
         assert response.status_code == 200
@@ -241,9 +252,9 @@ def test_revoking_twice_records_once(client: TestClient, db: Session) -> None:
 
 def test_grants_of_another_organisation_are_not_found(client: TestClient, db: Session) -> None:
     admin, _ = member(MembershipRole.ADMIN)
-    theirs = ConsultantGrantFactory.create(consultant_email="theirs@example.com")
+    theirs = ConsultantGrantFactory.create(consultant_email="theirs.acme@innovaluation.com")
     signed_in(client, admin)
-    assert "theirs@example.com" not in client.get(GRANTS).text
+    assert "theirs.acme@innovaluation.com" not in client.get(GRANTS).text
     patch = client.patch(
         f"{GRANTS}/{theirs.id}", json={"expires_at": _in(5).isoformat()}, headers=csrf(client)
     )
@@ -258,7 +269,10 @@ def test_archived_organisation_cannot_grant(client: TestClient, db: Session) -> 
     signed_in(client, admin)
     org.status = OrganisationStatus.ARCHIVED
     db.flush()
-    assert _grant(client, "amy@example.com").json()["error"]["code"] == "organisation_archived"
+    assert (
+        _grant(client, "amy.acme@innovaluation.com").json()["error"]["code"]
+        == "organisation_archived"
+    )
 
 
 # The consultant's side
@@ -266,9 +280,9 @@ def test_archived_organisation_cannot_grant(client: TestClient, db: Session) -> 
 
 def test_consultant_sees_waiting_access_and_accepts(client: TestClient, db: Session) -> None:
     admin, org = member(MembershipRole.ADMIN)
-    amy = verified_user(email="amy@example.com")
+    amy = verified_user(email="amy.acme@innovaluation.com")
     signed_in(client, admin)
-    grant_id = _grant(client, "amy@example.com").json()["id"]
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
 
     signed_in(client, amy)
     [waiting] = client.get(MY_ACCESS).json()
@@ -310,9 +324,9 @@ def test_waiting_access_lapses_while_its_giver_no_longer_manages_the_team(
 ) -> None:
     """As with invitations: access is honoured only while whoever gave it still could."""
     admin, org = member(MembershipRole.ADMIN)
-    amy = verified_user(email="amy@example.com")
+    amy = verified_user(email="amy.acme@innovaluation.com")
     signed_in(client, admin)
-    grant_id = _grant(client, "amy@example.com").json()["id"]
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
     giver = db.scalars(select(Membership).where(Membership.user_id == admin.id)).one()
     giver.role = MembershipRole.MEMBER
     db.flush()
@@ -334,8 +348,8 @@ def test_waiting_access_lapses_while_its_giver_no_longer_manages_the_team(
 def test_access_for_another_email_is_hidden(client: TestClient) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    grant_id = _grant(client, "amy@example.com").json()["id"]
-    signed_in(client, verified_user(email="mallory@example.com"))
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
+    signed_in(client, verified_user(email="mallory.acme@innovaluation.com"))
     assert client.get(MY_ACCESS).json() == []
     response = _accept(client, grant_id)
     assert response.status_code == 404
@@ -452,10 +466,12 @@ def test_end_date_too_far_ahead_is_refused(client: TestClient, ends: str, status
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
     created = client.post(
-        GRANTS, json={"email": "amy@example.com", "expires_at": ends}, headers=csrf(client)
+        GRANTS,
+        json={"email": "amy.acme@innovaluation.com", "expires_at": ends},
+        headers=csrf(client),
     )
     assert created.status_code == status
-    grant_id = _grant(client, "amy@example.com").json()["id"]
+    grant_id = _grant(client, "amy.acme@innovaluation.com").json()["id"]
     moved = client.patch(f"{GRANTS}/{grant_id}", json={"expires_at": ends}, headers=csrf(client))
     assert moved.status_code == status
     if status == 400:
@@ -463,14 +479,14 @@ def test_end_date_too_far_ahead_is_refused(client: TestClient, ends: str, status
             created.json()["error"]["code"] == moved.json()["error"]["code"] == "invalid_end_date"
         )
     assert client.get(GRANTS).status_code == 200
-    signed_in(client, verified_user(email="amy@example.com"))
+    signed_in(client, verified_user(email="amy.acme@innovaluation.com"))
     assert client.get(MY_ACCESS).status_code == 200
 
 
 def test_end_date_is_stored_in_utc(client: TestClient, db: Session) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    body = {"email": "amy@example.com", "expires_at": "2099-06-01T02:00:00+05:00"}
+    body = {"email": "amy.acme@innovaluation.com", "expires_at": "2099-06-01T02:00:00+05:00"}
     grant_id = client.post(GRANTS, json=body, headers=csrf(client)).json()["id"]
     grant = db.get(ConsultantGrant, grant_id)
     assert grant is not None
@@ -483,9 +499,9 @@ def test_grants_are_limited_per_person(client: TestClient, monkeypatch: pytest.M
     _, org_b = member(MembershipRole.OWNER)
     MembershipFactory.create(organisation=org_b, user=owner, role=MembershipRole.OWNER)
     signed_in(client, owner, org_a)
-    assert _grant(client, "a@example.com").status_code == 201
+    assert _grant(client, "a.acme@innovaluation.com").status_code == 201
     client.post(ACTIVE, json={"organisation_id": str(org_b.id)}, headers=csrf(client))
-    assert _grant(client, "b@example.com").json()["error"]["code"] == "too_many_requests"
+    assert _grant(client, "b.acme@innovaluation.com").json()["error"]["code"] == "too_many_requests"
 
 
 def test_waiting_access_is_hidden_where_the_user_is_a_member(client: TestClient) -> None:

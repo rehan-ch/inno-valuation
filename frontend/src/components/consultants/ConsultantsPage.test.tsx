@@ -17,17 +17,17 @@ describe("ConsultantsPage", () => {
     const user = userEvent.setup();
 
     renderWithMe(<ConsultantsPage />, fakeMe());
-    await user.type(await screen.findByLabelText("Consultant's email"), "amy@example.com");
+    await user.type(await screen.findByLabelText("Consultant's email"), "amy.acme@innovaluation.com");
     await user.type(screen.getByLabelText("Access ends on"), "2026-12-31");
     await user.click(screen.getByRole("button", { name: "Give access" }));
 
     expect(calls.at(-1)).toMatchObject({
       method: "POST",
       path: "/api/v1/organisation/consultants",
-      body: { email: "amy@example.com", expires_at: "2026-12-31T23:59:59Z" },
+      body: { email: "amy.acme@innovaluation.com", expires_at: "2026-12-31T23:59:59Z" },
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "We sent an email to amy@example.com.",
+      "We sent an email to amy.acme@innovaluation.com.",
     );
     expect(screen.getByText("Waiting for the consultant")).toBeInTheDocument();
   });
@@ -70,7 +70,7 @@ describe("ConsultantsPage", () => {
 
     renderWithMe(<ConsultantsPage />, fakeMe());
     await user.click(await screen.findByRole("button", { name: "Change end date" }));
-    await user.type(screen.getByLabelText("New end date for amy@example.com"), "2027-03-31");
+    await user.type(screen.getByLabelText("New end date for amy.acme@innovaluation.com"), "2027-03-31");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(calls.at(-1)).toMatchObject({
@@ -94,7 +94,7 @@ describe("ConsultantsPage", () => {
 
     renderWithMe(<ConsultantsPage />, fakeMe());
     await user.click(await screen.findByRole("button", { name: "Change end date" }));
-    await user.type(screen.getByLabelText("New end date for amy@example.com"), "2020-01-01");
+    await user.type(screen.getByLabelText("New end date for amy.acme@innovaluation.com"), "2020-01-01");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     const dialog = screen.getByRole("dialog", { name: "Change end date" });
@@ -115,7 +115,7 @@ describe("ConsultantsPage", () => {
     const first = fakeGrant({ status: "active" });
     const second = fakeGrant({
       id: "66666666-6666-6666-6666-666666666666",
-      email: "bob@example.com",
+      email: "bob.acme@innovaluation.com",
       status: "active",
     });
     let releaseRevoke: () => void = () => {};
@@ -131,8 +131,8 @@ describe("ConsultantsPage", () => {
     const user = userEvent.setup();
 
     renderWithMe(<ConsultantsPage />, fakeMe());
-    const amy = (await screen.findByText("amy@example.com")).closest("li") as HTMLElement;
-    const bob = screen.getByText("bob@example.com").closest("li") as HTMLElement;
+    const amy = (await screen.findByText("amy.acme@innovaluation.com")).closest("li") as HTMLElement;
+    const bob = screen.getByText("bob.acme@innovaluation.com").closest("li") as HTMLElement;
     await user.click(within(amy).getByRole("button", { name: "Revoke" }));
     await user.click(within(amy).getByRole("button", { name: "End access now?" }));
 

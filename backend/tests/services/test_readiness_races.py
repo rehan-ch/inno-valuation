@@ -44,7 +44,7 @@ def world(db_engine: Engine) -> Iterator[World]:
     suffix = uuid.uuid4().hex[:10]
     with Session(db_engine) as session:
         org = Organisation(name=f"Race {suffix}")
-        user = User(email=f"owner-{suffix}@example.com", name="Owner", password_hash="x")
+        user = User(email=f"owner-{suffix}.acme@innovaluation.com", name="Owner", password_hash="x")
         session.add_all([org, user])
         session.flush()
         session.add(Membership(organisation_id=org.id, user_id=user.id, role=MembershipRole.OWNER))

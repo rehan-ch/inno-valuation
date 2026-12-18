@@ -1,0 +1,31 @@
+# The server's settings: copy to /srv/innovaluation/settings.env on the server (owner root,
+# mode 600) and fill in. Never commit the filled-in file. Explained in
+# docs/architecture/hosting.md.
+
+ENVIRONMENT=production
+
+# The web address of the app, without https://. Its DNS record must point at the server
+# before the first release, or no certificate can be issued.
+SITE_DOMAIN=
+# Optional: a contact address given to the certificate authority. Without it the
+# certificate still comes from Let's Encrypt; only the second authority the proxy would
+# try when Let's Encrypt refuses is not available.
+ACME_EMAIL=
+
+# Each made once on the server:  openssl rand -hex 32
+# Changing SECRET_KEY signs everyone out. POSTGRES_PASSWORD is fixed when the database is
+# first made; letters and digits only.
+SECRET_KEY=
+POSTGRES_PASSWORD=
+
+# The S3 bucket for report files and database backups, and its region.
+FILE_STORAGE_BUCKET=
+AWS_DEFAULT_REGION=
+
+# Email. Without the key no email is sent.
+RESEND_API_KEY=
+EMAIL_FROM="InnoValuation <no-reply@innovaluation.com>"
+
+# The AI. Without the key everything that needs the AI stays hidden.
+ANTHROPIC_API_KEY=
+AI_DAILY_SPEND_LIMIT_USD=100

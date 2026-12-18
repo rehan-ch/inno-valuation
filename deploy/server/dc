@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# docker compose for the live setup, with its settings and the release in use:
+#
+#   sudo /srv/innovaluation/deploy/server/dc ps
+#   sudo /srv/innovaluation/deploy/server/dc logs --tail 100 api
+set -euo pipefail
+# shellcheck source=deploy/server/common.sh
+. "$(dirname "$0")/common.sh"
+[ -n "$(current_tag)" ] || [ -n "${IMAGE_TAG:-}" ] || fail "no release is in use yet"
+compose "$@"
