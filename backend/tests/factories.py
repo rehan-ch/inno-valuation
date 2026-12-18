@@ -87,7 +87,7 @@ class UserFactory(BaseFactory[User]):
     class Meta:
         model = User
 
-    email = Sequence(lambda n: f"user{n}.acme@innovaluation.com")
+    email = Sequence(lambda n: f"user{n}.acme@innovaluation.enterprises")
     name = Sequence(lambda n: f"User {n}")
     password_hash = "$argon2id$not-a-real-hash"
 
@@ -120,7 +120,7 @@ class InvitationFactory(BaseFactory[Invitation]):
         model = Invitation
 
     organisation = SubFactory(OrganisationFactory)
-    email = Sequence(lambda n: f"invitee{n}.acme@innovaluation.com")
+    email = Sequence(lambda n: f"invitee{n}.acme@innovaluation.enterprises")
     role = MembershipRole.MEMBER
     token_hash = LazyFunction(fake_token_hash)
     expires_at = LazyFunction(lambda: _in_days(7))
@@ -141,7 +141,7 @@ class ConsultantGrantFactory(BaseFactory[ConsultantGrant]):
         model = ConsultantGrant
 
     organisation = SubFactory(OrganisationFactory)
-    consultant_email = Sequence(lambda n: f"consultant{n}.acme@innovaluation.com")
+    consultant_email = Sequence(lambda n: f"consultant{n}.acme@innovaluation.enterprises")
     expires_at = LazyFunction(lambda: _in_days(30))
 
 
@@ -156,7 +156,7 @@ class SignInThrottleFactory(BaseFactory[SignInThrottle]):
     class Meta:
         model = SignInThrottle
 
-    key_hash = Sequence(lambda n: throttle_key(f"throttled{n}.acme@innovaluation.com"))
+    key_hash = Sequence(lambda n: throttle_key(f"throttled{n}.acme@innovaluation.enterprises"))
     attempt_count = 1
     window_started_at = LazyFunction(lambda: datetime.now(UTC))
 

@@ -14,7 +14,7 @@ from app.models import SignInThrottle
 from app.services import sign_in_throttle as throttle
 from tests.factories import SignInThrottleFactory
 
-EMAIL = "person.acme@innovaluation.com"
+EMAIL = "person.acme@innovaluation.enterprises"
 
 
 def _row(db: Session, email: str = EMAIL) -> SignInThrottle:
@@ -40,7 +40,7 @@ def test_locks_after_max_attempts(db: Session) -> None:
     assert not refused.allowed
     assert not refused.newly_locked  # the lock was already announced
     assert not throttle.is_locked(db, EMAIL, now + throttle.LOCK_DURATION + timedelta(seconds=1))
-    assert not throttle.is_locked(db, "other.acme@innovaluation.com", now)
+    assert not throttle.is_locked(db, "other.acme@innovaluation.enterprises", now)
 
 
 def test_attempts_are_counted_before_the_check(db: Session) -> None:
@@ -122,7 +122,7 @@ def test_address_and_email_counts_are_separate(db: Session) -> None:
 
 @pytest.fixture
 def race_email(db_engine: Engine) -> Iterator[str]:
-    email = f"race-{uuid.uuid4().hex}.acme@innovaluation.com"
+    email = f"race-{uuid.uuid4().hex}.acme@innovaluation.enterprises"
     yield email
     with Session(db_engine) as session:
         session.execute(

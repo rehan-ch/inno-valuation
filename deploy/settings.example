@@ -24,7 +24,7 @@ AWS_DEFAULT_REGION=
 
 # Email. Without the key no email is sent.
 RESEND_API_KEY=
-EMAIL_FROM="InnoValuation <no-reply@innovaluation.com>"
+EMAIL_FROM="InnoValuation <no-reply@innovaluation.enterprises>"
 
 # The AI. Without the key everything that needs the AI stays hidden.
 ANTHROPIC_API_KEY=

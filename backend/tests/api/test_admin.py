@@ -142,20 +142,20 @@ def test_nothing_the_panel_returns_holds_client_text(client: TestClient, db: Ses
 
 
 def test_accounts_are_listed_newest_first_and_searched(client: TestClient) -> None:
-    older = verified_user(name="Ada Lovelace", email="ada.acme@innovaluation.com")
+    older = verified_user(name="Ada Lovelace", email="ada.acme@innovaluation.enterprises")
     older.created_at = datetime.now(UTC) - timedelta(days=2)
-    verified_user(name="Percent 100%", email="pc.acme@innovaluation.com")
+    verified_user(name="Percent 100%", email="pc.acme@innovaluation.enterprises")
     _admin(client, name="Admin")
 
     everyone = client.get(f"{ADMIN}/users").json()
     assert everyone["total"] == 3
-    assert everyone["users"][-1]["email"] == "ada.acme@innovaluation.com"
+    assert everyone["users"][-1]["email"] == "ada.acme@innovaluation.enterprises"
 
     found = client.get(f"{ADMIN}/users", params={"q": "LOVELACE"}).json()
-    assert [u["email"] for u in found["users"]] == ["ada.acme@innovaluation.com"]
+    assert [u["email"] for u in found["users"]] == ["ada.acme@innovaluation.enterprises"]
     # % matches itself, not everything.
     percent = client.get(f"{ADMIN}/users", params={"q": "%"}).json()
-    assert [u["email"] for u in percent["users"]] == ["pc.acme@innovaluation.com"]
+    assert [u["email"] for u in percent["users"]] == ["pc.acme@innovaluation.enterprises"]
 
     paged = client.get(f"{ADMIN}/users", params={"page": 2, "page_size": 2}).json()
     assert (paged["total"], paged["page"], len(paged["users"])) == (3, 2, 1)
@@ -396,11 +396,11 @@ def test_failed_reports_are_listed_with_their_reason(client: TestClient, db: Ses
 def test_a_test_email_goes_to_the_admin_only_and_is_limited(
     client: TestClient, outbox: MemoryEmailBackend
 ) -> None:
-    _admin(client, email="staff.acme@innovaluation.com")
+    _admin(client, email="staff.acme@innovaluation.enterprises")
     for _ in range(admin.TEST_EMAILS_PER_HOUR):
         assert client.post(f"{ADMIN}/test-email", headers=csrf(client)).status_code == 202
     assert [m.to for m in outbox.outbox] == [
-        "staff.acme@innovaluation.com"
+        "staff.acme@innovaluation.enterprises"
     ] * admin.TEST_EMAILS_PER_HOUR
     assert "test email" in outbox.outbox[0].text
     refused = client.post(f"{ADMIN}/test-email", headers=csrf(client))
@@ -414,7 +414,7 @@ def test_a_test_email_the_queue_cannot_take_is_not_on_record(
         raise BrokerError("connection refused")
 
     monkeypatch.setattr(email_tasks.send_test_email, "delay", broker_down)
-    _admin(client, email="staff.acme@innovaluation.com")
+    _admin(client, email="staff.acme@innovaluation.enterprises")
     response = client.post(f"{ADMIN}/test-email", headers=csrf(client))
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "queue_unavailable"
@@ -428,16 +428,18 @@ def test_a_test_email_the_queue_cannot_take_is_not_on_record(
 def test_the_trail_holds_account_and_admin_events_but_no_client_work(
     client: TestClient, db: Session
 ) -> None:
-    owner, org = member(MembershipRole.OWNER, name="Owner", email="owner.acme@innovaluation.com")
+    owner, org = member(
+        MembershipRole.OWNER, name="Owner", email="owner.acme@innovaluation.enterprises"
+    )
     record(db, AuditAction.IDEA_CREATED, actor=owner, organisation_id=org.id)
-    _admin(client, name="Staff", email="staff.acme@innovaluation.com")
+    _admin(client, name="Staff", email="staff.acme@innovaluation.enterprises")
     client.post(f"{ADMIN}/organisations/{org.id}/archive", headers=csrf(client))
 
     events = client.get(f"{ADMIN}/audit").json()["events"]
     actions = [e["action"] for e in events]
     assert "idea.created" not in actions
     archived = next(e for e in events if e["action"] == "organisation.archived")
-    assert archived["actor"] == "Staff (staff.acme@innovaluation.com)"
+    assert archived["actor"] == "Staff (staff.acme@innovaluation.enterprises)"
     assert archived["subject"] == org.name
     assert archived["action_label"] == "Organisation archived by the platform team"
     assert "user.signed_in" in actions
@@ -471,18 +473,18 @@ def test_the_trail_is_paged(client: TestClient, db: Session) -> None:
 def test_the_command_grants_and_revokes(
     db: Session, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    person = verified_user(email="new.staff.acme@innovaluation.com")
-    unverified = UserFactory.create(email="unconfirmed.acme@innovaluation.com")
+    person = verified_user(email="new.staff.acme@innovaluation.enterprises")
+    unverified = UserFactory.create(email="unconfirmed.acme@innovaluation.enterprises")
     db.flush()
     monkeypatch.setattr(platform_admins, "SessionLocal", lambda: _Borrowed(db))
 
-    assert platform_admins.main(["grant", "New.Staff.acme@innovaluation.com"]) == 0
+    assert platform_admins.main(["grant", "New.Staff.acme@innovaluation.enterprises"]) == 0
     assert person.is_platform_admin is True
-    assert platform_admins.main(["grant", "new.staff.acme@innovaluation.com"]) == 0
+    assert platform_admins.main(["grant", "new.staff.acme@innovaluation.enterprises"]) == 0
     assert "Nothing to change" in capsys.readouterr().out.splitlines()[-1]
-    assert platform_admins.main(["revoke", "new.staff.acme@innovaluation.com"]) == 0
+    assert platform_admins.main(["revoke", "new.staff.acme@innovaluation.enterprises"]) == 0
     assert person.is_platform_admin is False
-    assert platform_admins.main(["grant", "nobody.acme@innovaluation.com"]) == 1
+    assert platform_admins.main(["grant", "nobody.acme@innovaluation.enterprises"]) == 1
     assert platform_admins.main(["grant", unverified.email]) == 1
 
     actions = db.scalars(

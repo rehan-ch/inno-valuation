@@ -13,10 +13,10 @@ Open http://localhost:3000/sign-in. Every demo account uses the password the see
 
 | Person | Role | Use it to show |
 |---|---|---|
-| dana.northwind@innovaluation.com | Owner | Everything: dashboard, targets, importance, activity log |
-| priya.northwind@innovaluation.com | Member | A member's view; she owns "Gear rental subscription" |
-| ines.northwind@innovaluation.com | Investor | Read-only: sees results, cannot answer or add ideas |
-| amy.consultant@innovaluation.com | Consultant | Amy's view: final results and confirmed ideas only |
+| dana.northwind@innovaluation.enterprises | Owner | Everything: dashboard, targets, importance, activity log |
+| priya.northwind@innovaluation.enterprises | Member | A member's view; she owns "Gear rental subscription" |
+| ines.northwind@innovaluation.enterprises | Investor | Read-only: sees results, cannot answer or add ideas |
+| amy.consultant@innovaluation.enterprises | Consultant | Amy's view: final results and confirmed ideas only |
 
 Things to know before you start:
 - There is no AI key yet, and without one in `.env` everything that needs the AI is hidden: the Ideas pages, the idea side of the dashboard, targets, history and dimension pages, "What does this mean?" on readiness questions, and AI advice. Steps marked "needs the AI key" below cannot be shown until the key arrives; the rest of the tour works as written.
@@ -43,7 +43,7 @@ Things to know before you start:
 
 ## Not in this tour
 
-- The platform admin panel (`/admin`) is for platform staff only and answers "not found" to everyone else, the demo owner included. To see it locally, run `uv run python -m app.platform_admins grant dana.northwind@innovaluation.com` in `backend/` and sign in again.
+- The platform admin panel (`/admin`) is for platform staff only and answers "not found" to everyone else, the demo owner included. To see it locally, run `uv run python -m app.platform_admins grant dana.northwind@innovaluation.enterprises` in `backend/` and sign in again.
 - AI advice is built but hidden until the server has an AI key. With a key: open a readiness result or an idea's confirmed scores, "Get AI advice", and after about a minute the page shows what the result means, a consultation suggestion, recommendations for the priorities (the method's next steps as written, beside the AI's advice) and actions to close the gaps; each dimension page shows its own part, and a PDF report made afterwards carries it.
 - Not built: the AI's questions about the company before scoring (waits for Amy's answer on sending company details to the AI provider, and the AI key).
 - Not live yet: the app runs on this machine only until hosting is set up.

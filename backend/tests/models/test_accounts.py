@@ -111,19 +111,21 @@ def test_bad_status_rejected_by_database(db: Session) -> None:
 
 
 def test_email_stored_lowercased(db: Session) -> None:
-    user = UserFactory.create(email="  Ana.Silva.acme@Innovaluation.COM ")
-    assert user.email == "ana.silva.acme@innovaluation.com"
+    user = UserFactory.create(email="  Ana.Silva.acme@Innovaluation.ENTERPRISES ")
+    assert user.email == "ana.silva.acme@innovaluation.enterprises"
 
 
 def test_email_unique_ignoring_case(db: Session) -> None:
-    UserFactory.create(email="ana.acme@innovaluation.com")
+    UserFactory.create(email="ana.acme@innovaluation.enterprises")
     with expect_violation(db, "uq_users_email"):
-        UserFactory.create(email="ANA.acme@Innovaluation.com")
+        UserFactory.create(email="ANA.acme@Innovaluation.enterprises")
 
 
 def test_database_rejects_mixed_case_email(db: Session) -> None:
     with expect_violation(db, "ck_users_email_normalised"):
-        _insert(db, "users", email="Ana.acme@innovaluation.com", name="Ana", password_hash="x")
+        _insert(
+            db, "users", email="Ana.acme@innovaluation.enterprises", name="Ana", password_hash="x"
+        )
 
 
 def test_user_defaults(db: Session) -> None:
@@ -192,29 +194,29 @@ def test_every_role_accepted(db: Session) -> None:
 
 
 def test_duplicate_pending_invitation_rejected(db: Session) -> None:
-    invitation = InvitationFactory.create(email="bo.acme@innovaluation.com")
+    invitation = InvitationFactory.create(email="bo.acme@innovaluation.enterprises")
     with expect_violation(db, "uq_invitations_pending_organisation_id_email"):
         InvitationFactory.create(
-            organisation=invitation.organisation, email="Bo.acme@Innovaluation.com"
+            organisation=invitation.organisation, email="Bo.acme@Innovaluation.enterprises"
         )
 
 
 def test_new_invitation_allowed_after_accept_or_revoke(db: Session) -> None:
     first = InvitationFactory.create(
-        email="bo.acme@innovaluation.com", accepted_at=datetime.now(UTC)
+        email="bo.acme@innovaluation.enterprises", accepted_at=datetime.now(UTC)
     )
     org = first.organisation
     InvitationFactory.create(
-        organisation=org, email="bo.acme@innovaluation.com", revoked_at=datetime.now(UTC)
+        organisation=org, email="bo.acme@innovaluation.enterprises", revoked_at=datetime.now(UTC)
     )
-    InvitationFactory.create(organisation=org, email="bo.acme@innovaluation.com")
+    InvitationFactory.create(organisation=org, email="bo.acme@innovaluation.enterprises")
     assert _count(db, Invitation, organisation_id=org.id) == 3
 
 
 def test_same_email_pending_in_two_organisations(db: Session) -> None:
-    InvitationFactory.create(email="bo.acme@innovaluation.com")
-    InvitationFactory.create(email="bo.acme@innovaluation.com")
-    assert _count(db, Invitation, email="bo.acme@innovaluation.com") == 2
+    InvitationFactory.create(email="bo.acme@innovaluation.enterprises")
+    InvitationFactory.create(email="bo.acme@innovaluation.enterprises")
+    assert _count(db, Invitation, email="bo.acme@innovaluation.enterprises") == 2
 
 
 def test_invitation_cannot_be_accepted_and_revoked(db: Session) -> None:
@@ -237,7 +239,7 @@ def test_database_rejects_mixed_case_invitation_email(db: Session) -> None:
             db,
             "invitations",
             organisation_id=org.id,
-            email="Bo.acme@innovaluation.com",
+            email="Bo.acme@innovaluation.enterprises",
             role="member",
             token_hash=fake_token_hash(),
             expires_at=datetime.now(UTC),
@@ -271,9 +273,9 @@ def test_bad_token_purpose_rejected_by_database(db: Session) -> None:
 
 
 def test_grant_defaults_to_read_results(db: Session) -> None:
-    grant = ConsultantGrantFactory.create(consultant_email="Amy.acme@Innovaluation.com")
+    grant = ConsultantGrantFactory.create(consultant_email="Amy.acme@Innovaluation.enterprises")
     assert grant.scope is ConsultantGrantScope.READ_RESULTS
-    assert grant.consultant_email == "amy.acme@innovaluation.com"
+    assert grant.consultant_email == "amy.acme@innovaluation.enterprises"
 
 
 def test_grant_needs_an_end_date(db: Session) -> None:
@@ -299,7 +301,7 @@ def test_bad_grant_scope_rejected_by_database(db: Session) -> None:
             db,
             "consultant_grants",
             organisation_id=org.id,
-            consultant_email="amy.acme@innovaluation.com",
+            consultant_email="amy.acme@innovaluation.enterprises",
             scope="write_everything",
             expires_at=datetime.now(UTC),
         )

@@ -213,7 +213,7 @@ def test_watchers_read_but_do_not_start_ai_runs(
     use_ai(reply(GOOD))
     owner, org = member(MembershipRole.OWNER)
     investor, _ = member(MembershipRole.INVESTOR, org)
-    amy = verified_user(email="amy.acme@innovaluation.com")
+    amy = verified_user(email="amy.acme@innovaluation.enterprises")
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,
