@@ -34,6 +34,7 @@ def _refusal(
             if environment in ("staging", "production")
             else "http://localhost:3000"
         ),
+        file_storage_bucket="example-report-files",
         database_url=database_url,
     )
 

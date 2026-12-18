@@ -15,6 +15,7 @@ def test_passes_on_the_files_in_the_repository(capsys: pytest.CaptureFixture[str
     assert "FAIL" not in out
     assert "12 dimensions in book order, 60 questions" in out
     assert "versions 1" in out
+    assert "ok    files: the S3 store for report files can be built" in out
 
 
 def test_fails_when_the_dimensions_are_not_in_book_order(
