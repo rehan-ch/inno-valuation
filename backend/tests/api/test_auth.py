@@ -44,7 +44,7 @@ NEW_PASSWORD = "a brand new password"
 
 def _sign_up_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
-        "email": "new.person@example.com",
+        "email": "new.person.acme@innovaluation.com",
         "name": "New Person",
         "password": TEST_PASSWORD,
         "accepted_terms": True,
@@ -72,11 +72,13 @@ def _set_cookie_headers(response: Any) -> dict[str, str]:
 def test_sign_up_creates_unverified_user_and_emails_link(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    response = client.post(SIGN_UP, json=_sign_up_body(email="  New.Person@Example.com "))
+    response = client.post(
+        SIGN_UP, json=_sign_up_body(email="  New.Person.acme@Innovaluation.com ")
+    )
     assert response.status_code == 202
     assert set(response.json()) == {"message"}
 
-    user = _user(db, "new.person@example.com")
+    user = _user(db, "new.person.acme@innovaluation.com")
     assert user.email_verified_at is None
     assert user.terms_version == get_settings().terms_version
     assert user.terms_accepted_at is not None
@@ -84,7 +86,7 @@ def test_sign_up_creates_unverified_user_and_emails_link(
     assert verify_password(user.password_hash, TEST_PASSWORD).ok
 
     [message] = outbox.outbox
-    assert message.to == "new.person@example.com"
+    assert message.to == "new.person.acme@innovaluation.com"
     assert message.subject == SUBJECTS[AccountEmail.VERIFY_EMAIL]
     assert message.link.startswith(f"{get_settings().frontend_origin}/verify-email#token=")
     token = token_from(message)
@@ -116,7 +118,7 @@ def test_sign_up_does_not_put_the_raw_token_in_the_task(
     [message] = outbox.outbox
     [args] = calls
     assert token_from(message) not in repr(args)
-    user = _user(db, "new.person@example.com")
+    user = _user(db, "new.person.acme@innovaluation.com")
     token_row = db.scalars(select(UserToken).where(UserToken.user_id == user.id)).one()
     assert args == ("verify_email", str(user.id), str(token_row.id))
 
@@ -161,13 +163,13 @@ def test_sign_up_password_length_bounds_accepted(client: TestClient, length: int
 def test_sign_up_with_registered_email_looks_the_same_and_changes_nothing(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    existing = verified_user(email="taken@example.com", name="Original")
+    existing = verified_user(email="taken.acme@innovaluation.com", name="Original")
     original_hash = existing.password_hash
-    fresh = client.post(SIGN_UP, json=_sign_up_body(email="fresh@example.com"))
+    fresh = client.post(SIGN_UP, json=_sign_up_body(email="fresh.acme@innovaluation.com"))
     taken = client.post(
         SIGN_UP,
         json=_sign_up_body(
-            email="TAKEN@example.com", name="Intruder", password="a different pass 12"
+            email="TAKEN.acme@innovaluation.com", name="Intruder", password="a different pass 12"
         ),
     )
     assert (taken.status_code, taken.json()) == (fresh.status_code, fresh.json())
@@ -175,21 +177,21 @@ def test_sign_up_with_registered_email_looks_the_same_and_changes_nothing(
     db.refresh(existing)
     assert existing.name == "Original"
     assert existing.password_hash == original_hash
-    notices = [m for m in outbox.outbox if m.to == "taken@example.com"]
+    notices = [m for m in outbox.outbox if m.to == "taken.acme@innovaluation.com"]
     assert [m.subject for m in notices] == [SUBJECTS[AccountEmail.ALREADY_REGISTERED]]
     assert notices[0].link.endswith("/sign-in")
 
     # A second try within the hour records the attempt but sends no second notice.
-    client.post(SIGN_UP, json=_sign_up_body(email="taken@example.com"))
-    assert len([m for m in outbox.outbox if m.to == "taken@example.com"]) == 1
+    client.post(SIGN_UP, json=_sign_up_body(email="taken.acme@innovaluation.com"))
+    assert len([m for m in outbox.outbox if m.to == "taken.acme@innovaluation.com"]) == 1
     assert len(_events(db, AuditAction.SIGN_UP_EXISTING_EMAIL)) == 2
 
 
 def test_sign_up_with_unverified_email_sends_a_new_link(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    UserFactory.create(email="pending@example.com")
-    response = client.post(SIGN_UP, json=_sign_up_body(email="pending@example.com"))
+    UserFactory.create(email="pending.acme@innovaluation.com")
+    response = client.post(SIGN_UP, json=_sign_up_body(email="pending.acme@innovaluation.com"))
     assert response.status_code == 202
     [message] = outbox.outbox
     assert message.subject == SUBJECTS[AccountEmail.VERIFY_EMAIL]
@@ -204,24 +206,24 @@ def test_verify_email_then_sign_in(
     client.post(SIGN_UP, json=_sign_up_body())
     token = token_from(outbox.outbox[0])
 
-    blocked = sign_in(client, "new.person@example.com")
+    blocked = sign_in(client, "new.person.acme@innovaluation.com")
     assert blocked.status_code == 403
     assert blocked.json()["error"]["code"] == "email_not_verified"
 
     assert client.post(VERIFY, json={"token": token}).status_code == 200
-    assert _user(db, "new.person@example.com").email_verified_at is not None
+    assert _user(db, "new.person.acme@innovaluation.com").email_verified_at is not None
     assert len(_events(db, AuditAction.EMAIL_VERIFIED)) == 1
 
     reused = client.post(VERIFY, json={"token": token})
     assert reused.status_code == 400
     assert reused.json()["error"]["code"] == "invalid_token"
 
-    assert sign_in(client, "new.person@example.com").status_code == 200
+    assert sign_in(client, "new.person.acme@innovaluation.com").status_code == 200
 
 
 def test_unverified_user_with_wrong_password_gets_the_generic_error(client: TestClient) -> None:
-    UserFactory.create(email="pending@example.com")
-    response = sign_in(client, "pending@example.com", "wrong password")
+    UserFactory.create(email="pending.acme@innovaluation.com")
+    response = sign_in(client, "pending.acme@innovaluation.com", "wrong password")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "invalid_credentials"
 
@@ -245,17 +247,21 @@ def test_garbage_token_is_rejected(client: TestClient) -> None:
 def test_resend_verification_does_not_reveal_accounts(
     client: TestClient, outbox: MemoryEmailBackend
 ) -> None:
-    UserFactory.create(email="pending@example.com")
-    verified_user(email="done@example.com")
+    UserFactory.create(email="pending.acme@innovaluation.com")
+    verified_user(email="done.acme@innovaluation.com")
     responses = [
         client.post(RESEND, json={"email": email})
-        for email in ("nobody@example.com", "done@example.com", "pending@example.com")
+        for email in (
+            "nobody.acme@innovaluation.com",
+            "done.acme@innovaluation.com",
+            "pending.acme@innovaluation.com",
+        )
     ]
     assert {(r.status_code, r.text) for r in responses} == {(202, responses[0].text)}
-    assert [m.to for m in outbox.outbox] == ["pending@example.com"]
+    assert [m.to for m in outbox.outbox] == ["pending.acme@innovaluation.com"]
 
     # A second request inside the cooldown sends nothing more.
-    client.post(RESEND, json={"email": "pending@example.com"})
+    client.post(RESEND, json={"email": "pending.acme@innovaluation.com"})
     assert len(outbox.outbox) == 1
 
 
@@ -268,7 +274,7 @@ def test_resend_voids_the_older_link(
     for row in db.scalars(select(UserToken)):
         row.created_at = datetime.now(UTC) - timedelta(minutes=5)
     db.flush()
-    client.post(RESEND, json={"email": "new.person@example.com"})
+    client.post(RESEND, json={"email": "new.person.acme@innovaluation.com"})
     second = token_from(outbox.outbox[1])
     assert client.post(VERIFY, json={"token": first}).status_code == 400
     assert client.post(VERIFY, json={"token": second}).status_code == 200
@@ -278,12 +284,12 @@ def test_resend_voids_the_older_link(
 
 
 def test_sign_in_sets_session_cookies_and_returns_me(client: TestClient, db: Session) -> None:
-    user, org = member(MembershipRole.OWNER, email="owner@example.com")
-    response = sign_in(client, "OWNER@example.com")
+    user, org = member(MembershipRole.OWNER, email="owner.acme@innovaluation.com")
+    response = sign_in(client, "OWNER.acme@innovaluation.com")
     assert response.status_code == 200
     body = response.json()
     assert body["id"] == str(user.id)
-    assert body["email"] == "owner@example.com"
+    assert body["email"] == "owner.acme@innovaluation.com"
     assert body["email_verified"] is True
     assert body["active_organisation_id"] == str(org.id)
     assert body["memberships"] == [
@@ -315,9 +321,9 @@ def test_sign_in_sets_session_cookies_and_returns_me(client: TestClient, db: Ses
 def test_deployed_cookies_use_host_prefix_and_secure(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    verified_user(email="person@example.com")
+    verified_user(email="person.acme@innovaluation.com")
     monkeypatch.setattr(get_settings(), "environment", "production")
-    cookies = _set_cookie_headers(sign_in(client, "person@example.com"))
+    cookies = _set_cookie_headers(sign_in(client, "person.acme@innovaluation.com"))
     assert set(cookies) == {"__Host-iv_session", "__Host-csrf_token"}
     for header in cookies.values():
         assert "secure" in header
@@ -328,8 +334,8 @@ def test_deployed_cookies_use_host_prefix_and_secure(
 
 
 def test_local_cookies_use_plain_names(client: TestClient) -> None:
-    verified_user(email="person@example.com")
-    cookies = _set_cookie_headers(sign_in(client, "person@example.com"))
+    verified_user(email="person.acme@innovaluation.com")
+    cookies = _set_cookie_headers(sign_in(client, "person.acme@innovaluation.com"))
     assert set(cookies) == {SESSION_COOKIE, CSRF_COOKIE}
     for header in cookies.values():
         assert "domain=" not in header
@@ -360,20 +366,20 @@ def _cookie_value(response: Any, name: str) -> str:
 
 
 def test_no_active_organisation_when_user_has_several(client: TestClient) -> None:
-    user, _ = member(MembershipRole.MEMBER, email="two@example.com")
+    user, _ = member(MembershipRole.MEMBER, email="two.acme@innovaluation.com")
     member_of_second = member(MembershipRole.ADMIN)[1]
     from tests.factories import MembershipFactory  # noqa: PLC0415
 
     MembershipFactory.create(user=user, organisation=member_of_second, role=MembershipRole.ADMIN)
-    body = sign_in(client, "two@example.com").json()
+    body = sign_in(client, "two.acme@innovaluation.com").json()
     assert body["active_organisation_id"] is None
     assert len(body["memberships"]) == 2
 
 
 def test_wrong_password_and_unknown_email_look_the_same(client: TestClient, db: Session) -> None:
-    verified_user(email="person@example.com")
-    wrong = sign_in(client, "person@example.com", "wrong password")
-    unknown = sign_in(client, "nobody@example.com", "wrong password")
+    verified_user(email="person.acme@innovaluation.com")
+    wrong = sign_in(client, "person.acme@innovaluation.com", "wrong password")
+    unknown = sign_in(client, "nobody.acme@innovaluation.com", "wrong password")
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
     assert wrong.json()["error"]["code"] == "invalid_credentials"
@@ -385,11 +391,13 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient, db: 
     assert event.details == {"reason": "invalid_credentials"}
 
 
-@pytest.mark.parametrize("email", ["person@example.com", "nobody@example.com"])
+@pytest.mark.parametrize(
+    "email", ["person.acme@innovaluation.com", "nobody.acme@innovaluation.com"]
+)
 def test_repeated_failures_lock_every_email_alike(
     client: TestClient, db: Session, email: str
 ) -> None:
-    verified_user(email="person@example.com")
+    verified_user(email="person.acme@innovaluation.com")
     codes = [
         sign_in(client, email, "wrong password").json()["error"]["code"]
         for _ in range(sign_in_throttle.MAX_ATTEMPTS)
@@ -407,7 +415,7 @@ def test_repeated_failures_lock_every_email_alike(
     # nothing at all for an unknown email.
     sign_in(client, email)
     reasons = [event.details["reason"] for event in _events(db, AuditAction.SIGN_IN_FAILED)]
-    if email == "person@example.com":
+    if email == "person.acme@innovaluation.com":
         assert reasons.count("invalid_credentials") == sign_in_throttle.MAX_ATTEMPTS - 1
         assert reasons.count("locked") == 1
     else:
@@ -415,38 +423,40 @@ def test_repeated_failures_lock_every_email_alike(
 
 
 def test_sign_in_works_again_after_the_lock_ends(client: TestClient, db: Session) -> None:
-    verified_user(email="person@example.com")
+    verified_user(email="person.acme@innovaluation.com")
     for _ in range(sign_in_throttle.MAX_ATTEMPTS):
-        sign_in(client, "person@example.com", "wrong password")
-    email_key = throttle_key("person@example.com")
+        sign_in(client, "person.acme@innovaluation.com", "wrong password")
+    email_key = throttle_key("person.acme@innovaluation.com")
     row = db.scalars(select(SignInThrottle).where(SignInThrottle.key_hash == email_key)).one()
     row.locked_until = datetime.now(UTC) - timedelta(seconds=1)
     db.flush()
-    assert sign_in(client, "person@example.com").status_code == 200
+    assert sign_in(client, "person.acme@innovaluation.com").status_code == 200
     # The email row is gone; only the per-address count remains.
     assert db.scalar(select(SignInThrottle).where(SignInThrottle.key_hash == email_key)) is None
     assert db.scalar(select(func.count()).select_from(SignInThrottle)) == 1
 
 
 def test_disabled_user_cannot_sign_in(client: TestClient) -> None:
-    verified_user(email="gone@example.com", is_active=False)
-    right = sign_in(client, "gone@example.com")
+    verified_user(email="gone.acme@innovaluation.com", is_active=False)
+    right = sign_in(client, "gone.acme@innovaluation.com")
     assert right.status_code == 403
     assert right.json()["error"]["code"] == "account_disabled"
-    wrong = sign_in(client, "gone@example.com", "wrong password")
+    wrong = sign_in(client, "gone.acme@innovaluation.com", "wrong password")
     assert wrong.json()["error"]["code"] == "invalid_credentials"
 
 
 def test_google_only_user_cannot_use_a_password(client: TestClient) -> None:
-    verified_user(email="google@example.com", password_hash=None, google_sub="google-123")
-    response = sign_in(client, "google@example.com", "anything at all")
+    verified_user(
+        email="google.acme@innovaluation.com", password_hash=None, google_sub="google-123"
+    )
+    response = sign_in(client, "google.acme@innovaluation.com", "anything at all")
     assert response.json()["error"]["code"] == "invalid_credentials"
 
 
 def test_old_hash_parameters_are_upgraded_on_sign_in(client: TestClient, db: Session) -> None:
     weak = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash(TEST_PASSWORD)
-    user = verified_user(email="old@example.com", password_hash=weak)
-    assert sign_in(client, "old@example.com").status_code == 200
+    user = verified_user(email="old.acme@innovaluation.com", password_hash=weak)
+    assert sign_in(client, "old.acme@innovaluation.com").status_code == 200
     db.refresh(user)
     assert user.password_hash != weak
     assert user.password_hash is not None
@@ -560,9 +570,9 @@ def test_sign_out_without_a_session_still_succeeds(client: TestClient) -> None:
 def test_forgot_password_does_not_reveal_accounts(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    verified_user(email="person@example.com")
-    unknown = client.post(FORGOT, json={"email": "nobody@example.com"})
-    known = client.post(FORGOT, json={"email": "Person@example.com"})
+    verified_user(email="person.acme@innovaluation.com")
+    unknown = client.post(FORGOT, json={"email": "nobody.acme@innovaluation.com"})
+    known = client.post(FORGOT, json={"email": "Person.acme@innovaluation.com"})
     assert (
         (unknown.status_code, unknown.json())
         == (known.status_code, known.json())
@@ -572,7 +582,7 @@ def test_forgot_password_does_not_reveal_accounts(
         )
     )
     [message] = outbox.outbox
-    assert message.to == "person@example.com"
+    assert message.to == "person.acme@innovaluation.com"
     assert message.subject == SUBJECTS[AccountEmail.RESET_PASSWORD]
     assert message.link.startswith(f"{get_settings().frontend_origin}/reset-password#token=")
     assert "1 hour" in message.text
@@ -582,11 +592,11 @@ def test_forgot_password_does_not_reveal_accounts(
 def test_reset_password_sets_the_password_and_ends_sessions(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    user = verified_user(email="person@example.com")
+    user = verified_user(email="person.acme@innovaluation.com")
     signed_in(client, user)
     old_session = session_cookies(client)
 
-    client.post(FORGOT, json={"email": "person@example.com"})
+    client.post(FORGOT, json={"email": "person.acme@innovaluation.com"})
     token = token_from(outbox.outbox[0])
     client.cookies.clear()
     response = client.post(RESET, json={"token": token, "new_password": NEW_PASSWORD})
@@ -595,8 +605,8 @@ def test_reset_password_sets_the_password_and_ends_sessions(
     use_cookies(client, old_session)
     assert client.get(ME).status_code == 401
     client.cookies.clear()
-    assert sign_in(client, "person@example.com").status_code == 401
-    assert sign_in(client, "person@example.com", NEW_PASSWORD).status_code == 200
+    assert sign_in(client, "person.acme@innovaluation.com").status_code == 401
+    assert sign_in(client, "person.acme@innovaluation.com", NEW_PASSWORD).status_code == 200
     again = client.post(RESET, json={"token": token, "new_password": "another new password"})
     assert again.json()["error"]["code"] == "invalid_token"
     assert len(_events(db, AuditAction.PASSWORD_RESET)) == 1
@@ -606,13 +616,13 @@ def test_a_new_reset_link_keeps_the_old_one_and_using_one_voids_the_rest(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
     """Someone else asking for a reset must not kill the link the owner already holds."""
-    verified_user(email="person@example.com")
-    client.post(FORGOT, json={"email": "person@example.com"})
+    verified_user(email="person.acme@innovaluation.com")
+    client.post(FORGOT, json={"email": "person.acme@innovaluation.com"})
     first = token_from(outbox.outbox[0])
     for row in db.scalars(select(UserToken)):
         row.created_at = datetime.now(UTC) - timedelta(minutes=5)
     db.flush()
-    client.post(FORGOT, json={"email": "person@example.com"})
+    client.post(FORGOT, json={"email": "person.acme@innovaluation.com"})
     second = token_from(outbox.outbox[1])
     assert first != second
     assert db.scalars(select(UserToken).where(UserToken.used_at.is_(None))).all() != []
@@ -630,15 +640,15 @@ def test_a_new_reset_link_keeps_the_old_one_and_using_one_voids_the_rest(
 def test_reset_verifies_the_email_and_clears_the_lock(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    user = UserFactory.create(email="pending@example.com")
+    user = UserFactory.create(email="pending.acme@innovaluation.com")
     for _ in range(sign_in_throttle.MAX_ATTEMPTS):
-        sign_in(client, "pending@example.com", "wrong password")
-    client.post(FORGOT, json={"email": "pending@example.com"})
+        sign_in(client, "pending.acme@innovaluation.com", "wrong password")
+    client.post(FORGOT, json={"email": "pending.acme@innovaluation.com"})
     token = token_from(outbox.outbox[0])
     client.post(RESET, json={"token": token, "new_password": NEW_PASSWORD})
     db.refresh(user)
     assert user.email_verified_at is not None
-    assert sign_in(client, "pending@example.com", NEW_PASSWORD).status_code == 200
+    assert sign_in(client, "pending.acme@innovaluation.com", NEW_PASSWORD).status_code == 200
 
 
 def test_reset_rejects_a_short_password(client: TestClient) -> None:
@@ -652,7 +662,7 @@ def test_reset_rejects_a_short_password(client: TestClient) -> None:
 def test_change_password_ends_other_sessions_and_keeps_this_one(
     client: TestClient, db: Session
 ) -> None:
-    user = verified_user(email="person@example.com")
+    user = verified_user(email="person.acme@innovaluation.com")
     signed_in(client, user)
     other_device = session_cookies(client)
     signed_in(client, user)  # this browser
@@ -672,7 +682,7 @@ def test_change_password_ends_other_sessions_and_keeps_this_one(
     assert client.get(ME).status_code == 200
     assert len(_events(db, AuditAction.PASSWORD_CHANGED)) == 1
     client.cookies.clear()
-    assert sign_in(client, "person@example.com", NEW_PASSWORD).status_code == 200
+    assert sign_in(client, "person.acme@innovaluation.com", NEW_PASSWORD).status_code == 200
 
 
 def test_change_password_needs_the_current_password(client: TestClient) -> None:
@@ -687,7 +697,7 @@ def test_change_password_needs_the_current_password(client: TestClient) -> None:
 
 
 def test_change_password_lockout_is_audited(client: TestClient, db: Session) -> None:
-    user = verified_user(email="person@example.com")
+    user = verified_user(email="person.acme@innovaluation.com")
     signed_in(client, user)
     codes = [
         client.post(
@@ -708,7 +718,7 @@ def test_change_password_lockout_is_audited(client: TestClient, db: Session) -> 
     )
     assert locked.status_code == 429
     assert locked.json()["error"]["code"] == "too_many_attempts"
-    assert sign_in(client, "person@example.com").status_code == 429
+    assert sign_in(client, "person.acme@innovaluation.com").status_code == 429
     reasons = [event.details["reason"] for event in _events(db, AuditAction.SIGN_IN_FAILED)]
     assert reasons.count("invalid_password") == sign_in_throttle.MAX_ATTEMPTS - 1
     assert reasons.count("locked") == 1
@@ -730,9 +740,12 @@ def test_change_password_needs_csrf(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        ("/api/v1/auth/sign-in", {"email": "{n}@example.com", "password": "whatever it is"}),
-        (FORGOT, {"email": "{n}@example.com"}),
-        (RESEND, {"email": "{n}@example.com"}),
+        (
+            "/api/v1/auth/sign-in",
+            {"email": "{n}.acme@innovaluation.com", "password": "whatever it is"},
+        ),
+        (FORGOT, {"email": "{n}.acme@innovaluation.com"}),
+        (RESEND, {"email": "{n}.acme@innovaluation.com"}),
     ],
 )
 def test_one_address_is_limited_across_every_email(
@@ -748,17 +761,17 @@ def test_one_address_is_limited_across_every_email(
 
 def test_sign_up_is_limited_per_address(client: TestClient) -> None:
     for n in range(sign_in_throttle.ADDRESS_MAX_REQUESTS):
-        response = client.post(SIGN_UP, json=_sign_up_body(email=f"{n}@example.com"))
+        response = client.post(SIGN_UP, json=_sign_up_body(email=f"{n}.acme@innovaluation.com"))
         assert response.status_code == 202, n
-    over = client.post(SIGN_UP, json=_sign_up_body(email="over@example.com"))
+    over = client.post(SIGN_UP, json=_sign_up_body(email="over.acme@innovaluation.com"))
     assert over.status_code == 429
     assert over.json()["error"]["code"] == "too_many_attempts"
 
 
 def test_address_limit_also_refuses_the_right_password(client: TestClient, db: Session) -> None:
-    user = verified_user(email="person@example.com")
+    user = verified_user(email="person.acme@innovaluation.com")
     for _ in range(sign_in_throttle.ADDRESS_MAX_REQUESTS):
-        client.post(FORGOT, json={"email": "nobody@example.com"})
+        client.post(FORGOT, json={"email": "nobody.acme@innovaluation.com"})
     assert sign_in(client, user.email).status_code == 429
     # The address count is not the email lock: the same email from a fresh address is fine.
     row = db.scalars(select(SignInThrottle)).one()
@@ -775,7 +788,7 @@ CHOSEN_PASSWORD = "chosen at verify 333"
 
 
 def _sign_up_as(client: TestClient, password: str, name: str) -> None:
-    body = _sign_up_body(email="victim@example.com", name=name, password=password)
+    body = _sign_up_body(email="victim.acme@innovaluation.com", name=name, password=password)
     assert client.post(SIGN_UP, json=body).status_code == 202
 
 
@@ -784,12 +797,12 @@ def test_attacker_first_then_victim_must_choose_a_password(
 ) -> None:
     _sign_up_as(client, ATTACKER_PASSWORD, "Attacker")
     attacker_link = token_from(outbox.outbox[0])
-    fresh = client.post(SIGN_UP, json=_sign_up_body(email="someone.else@example.com"))
-    repeat = client.post(SIGN_UP, json=_sign_up_body(email="victim@example.com"))
+    fresh = client.post(SIGN_UP, json=_sign_up_body(email="someone.else.acme@innovaluation.com"))
+    repeat = client.post(SIGN_UP, json=_sign_up_body(email="victim.acme@innovaluation.com"))
     # The repeat sign-up looks exactly like a new one.
     assert (repeat.status_code, repeat.json()) == (fresh.status_code, fresh.json())
     victim_link = token_from(outbox.outbox[-1])
-    user = _user(db, "victim@example.com")
+    user = _user(db, "victim.acme@innovaluation.com")
     stored_hash = user.password_hash
 
     # The repeat sign-up changed nothing and voided the earlier link.
@@ -804,8 +817,8 @@ def test_attacker_first_then_victim_must_choose_a_password(
     db.refresh(user)
     assert user.email_verified_at is not None
     assert user.session_version == 2
-    assert sign_in(client, "victim@example.com", ATTACKER_PASSWORD).status_code == 401
-    assert sign_in(client, "victim@example.com", CHOSEN_PASSWORD).status_code == 200
+    assert sign_in(client, "victim.acme@innovaluation.com", ATTACKER_PASSWORD).status_code == 401
+    assert sign_in(client, "victim.acme@innovaluation.com", CHOSEN_PASSWORD).status_code == 200
 
 
 def test_victim_first_then_attacker_never_gets_the_attackers_password(
@@ -815,7 +828,7 @@ def test_victim_first_then_attacker_never_gets_the_attackers_password(
     victim_link = token_from(outbox.outbox[0])
     _sign_up_as(client, ATTACKER_PASSWORD, "Attacker")
     newest = token_from(outbox.outbox[1])
-    user = _user(db, "victim@example.com")
+    user = _user(db, "victim.acme@innovaluation.com")
     assert user.name == "Victim"
     assert verify_password(user.password_hash, VICTIM_PASSWORD).ok
 
@@ -827,8 +840,8 @@ def test_victim_first_then_attacker_never_gets_the_attackers_password(
     assert (
         client.post(VERIFY, json={"token": newest, "password": CHOSEN_PASSWORD}).status_code == 200
     )
-    assert sign_in(client, "victim@example.com", ATTACKER_PASSWORD).status_code == 401
-    assert sign_in(client, "victim@example.com", CHOSEN_PASSWORD).status_code == 200
+    assert sign_in(client, "victim.acme@innovaluation.com", ATTACKER_PASSWORD).status_code == 401
+    assert sign_in(client, "victim.acme@innovaluation.com", CHOSEN_PASSWORD).status_code == 200
 
 
 def test_password_required_without_a_password_keeps_the_link(
@@ -842,7 +855,7 @@ def test_password_required_without_a_password_keeps_the_link(
         assert response.json()["error"]["code"] == "password_required"
     row = db.scalars(select(UserToken).where(UserToken.used_at.is_(None))).one()
     assert row.requires_password
-    assert _user(db, "victim@example.com").email_verified_at is None
+    assert _user(db, "victim.acme@innovaluation.com").email_verified_at is None
     short = client.post(VERIFY, json={"token": link, "password": "short"})
     assert short.status_code == 422
     ok = client.post(VERIFY, json={"token": link, "password": CHOSEN_PASSWORD})
@@ -857,7 +870,7 @@ def test_first_sign_up_verifies_in_one_click(
     # A password sent with a one-click link is ignored: the sign-up password stays.
     response = client.post(VERIFY, json={"token": link, "password": "ignored password"})
     assert response.status_code == 200
-    assert sign_in(client, "new.person@example.com").status_code == 200
+    assert sign_in(client, "new.person.acme@innovaluation.com").status_code == 200
 
 
 def test_a_link_opened_in_another_browser_needs_a_password(
@@ -872,18 +885,18 @@ def test_a_link_opened_in_another_browser_needs_a_password(
     asked = client.post(VERIFY, json={"token": link})
     assert asked.status_code == 400
     assert asked.json()["error"]["code"] == "password_required"
-    assert _user(db, "victim@example.com").email_verified_at is None
+    assert _user(db, "victim.acme@innovaluation.com").email_verified_at is None
     ok = client.post(VERIFY, json={"token": link, "password": CHOSEN_PASSWORD})
     assert ok.status_code == 200
-    assert sign_in(client, "victim@example.com", ATTACKER_PASSWORD).status_code == 401
-    assert sign_in(client, "victim@example.com", CHOSEN_PASSWORD).status_code == 200
+    assert sign_in(client, "victim.acme@innovaluation.com", ATTACKER_PASSWORD).status_code == 401
+    assert sign_in(client, "victim.acme@innovaluation.com", CHOSEN_PASSWORD).status_code == 200
 
 
 def test_the_sign_up_cookie_counts_for_its_own_email_only(
     client: TestClient, outbox: MemoryEmailBackend
 ) -> None:
-    client.post(SIGN_UP, json=_sign_up_body(email="first@example.com"))
-    client.post(SIGN_UP, json=_sign_up_body(email="second@example.com"))
+    client.post(SIGN_UP, json=_sign_up_body(email="first.acme@innovaluation.com"))
+    client.post(SIGN_UP, json=_sign_up_body(email="second.acme@innovaluation.com"))
     first, second = (token_from(m) for m in outbox.outbox)
     # The browser now remembers the second sign-up; the first email's link needs a password.
     response = client.post(VERIFY, json={"token": first})
@@ -894,9 +907,9 @@ def test_the_sign_up_cookie_counts_for_its_own_email_only(
 def test_the_sign_up_cookie_is_http_only_and_reveals_nothing(
     client: TestClient, db: Session
 ) -> None:
-    verified_user(email="known@example.com")
-    new = client.post(SIGN_UP, json=_sign_up_body(email="unknown@example.com"))
-    known = client.post(SIGN_UP, json=_sign_up_body(email="known@example.com"))
+    verified_user(email="known.acme@innovaluation.com")
+    new = client.post(SIGN_UP, json=_sign_up_body(email="unknown.acme@innovaluation.com"))
+    known = client.post(SIGN_UP, json=_sign_up_body(email="known.acme@innovaluation.com"))
     for response in (new, known):
         cookie = _set_cookie_headers(response)["iv_sign_up"]
         assert "httponly" in cookie
@@ -912,14 +925,14 @@ def test_a_resend_after_a_repeat_sign_up_still_requires_a_password(
     for row in db.scalars(select(UserToken)):
         row.created_at = datetime.now(UTC) - timedelta(minutes=5)
     db.flush()
-    client.post(RESEND, json={"email": "victim@example.com"})
+    client.post(RESEND, json={"email": "victim.acme@innovaluation.com"})
     resent = token_from(outbox.outbox[-1])
     assert client.post(VERIFY, json={"token": resent}).json()["error"]["code"] == (
         "password_required"
     )
     client.post(VERIFY, json={"token": resent, "password": CHOSEN_PASSWORD})
-    assert sign_in(client, "victim@example.com", ATTACKER_PASSWORD).status_code == 401
-    assert sign_in(client, "victim@example.com", CHOSEN_PASSWORD).status_code == 200
+    assert sign_in(client, "victim.acme@innovaluation.com", ATTACKER_PASSWORD).status_code == 401
+    assert sign_in(client, "victim.acme@innovaluation.com", CHOSEN_PASSWORD).status_code == 200
 
 
 def test_verifying_ends_sessions_and_clears_the_lock(
@@ -927,9 +940,9 @@ def test_verifying_ends_sessions_and_clears_the_lock(
 ) -> None:
     client.post(SIGN_UP, json=_sign_up_body())
     for _ in range(sign_in_throttle.MAX_ATTEMPTS):
-        sign_in(client, "new.person@example.com", "wrong password")
+        sign_in(client, "new.person.acme@innovaluation.com", "wrong password")
     client.post(VERIFY, json={"token": token_from(outbox.outbox[0])})
-    assert sign_in(client, "new.person@example.com").status_code == 200
+    assert sign_in(client, "new.person.acme@innovaluation.com").status_code == 200
 
 
 # Resend and forgot password do the same work for every email
@@ -941,11 +954,11 @@ def test_requests_queue_one_task_for_every_email(
 ) -> None:
     from app.jobs.tasks.emails import request_account_email  # noqa: PLC0415
 
-    user = UserFactory.create(email="known@example.com")
+    user = UserFactory.create(email="known.acme@innovaluation.com")
     calls: list[tuple[Any, ...]] = []
     monkeypatch.setattr(request_account_email, "delay", lambda *args: calls.append(args))
-    client.post(path, json={"email": "nobody@example.com"})
-    client.post(path, json={"email": "known@example.com"})
+    client.post(path, json={"email": "nobody.acme@innovaluation.com"})
+    client.post(path, json={"email": "known.acme@innovaluation.com"})
     kind = "verify_email" if path == RESEND else "reset_password"
     assert calls == [(kind, None), (kind, str(user.id))]
 
@@ -958,7 +971,7 @@ def test_a_malformed_request_does_not_count_against_the_address(
     for _ in range(sign_in_throttle.ADDRESS_MAX_REQUESTS):
         assert client.post(FORGOT, json={}).status_code == 422
     assert db.scalar(select(func.count()).select_from(SignInThrottle)) == 0
-    assert client.post(FORGOT, json={"email": "someone@example.com"}).status_code == 202
+    assert client.post(FORGOT, json={"email": "someone.acme@innovaluation.com"}).status_code == 202
 
 
 def test_throttle_rows_are_dropped_once_their_window_and_lock_are_over(
@@ -977,7 +990,7 @@ def test_throttle_rows_are_dropped_once_their_window_and_lock_are_over(
     )
     db.add(SignInThrottle(key_hash="c" * 64, attempt_count=1, window_started_at=now))
     db.flush()
-    assert client.post(FORGOT, json={"email": "someone@example.com"}).status_code == 202
+    assert client.post(FORGOT, json={"email": "someone.acme@innovaluation.com"}).status_code == 202
     keys = set(db.scalars(select(SignInThrottle.key_hash)).all())
     assert "a" * 64 not in keys  # window over, not locked: gone
     assert "b" * 64 in keys  # still locked: kept

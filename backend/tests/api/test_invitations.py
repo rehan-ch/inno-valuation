@@ -61,16 +61,16 @@ def test_invite_sends_an_email_with_a_single_use_link(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN, name="Ada Admin")
     signed_in(client, admin)
-    response = _invite(client, "  New.Person@Example.com ", "committee")
+    response = _invite(client, "  New.Person.acme@Innovaluation.com ", "committee")
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["email"] == "new.person@example.com"
+    assert body["email"] == "new.person.acme@innovaluation.com"
     assert body["role"] == "committee"
     assert body["invited_by_name"] == "Ada Admin"
     assert body["expired"] is False
 
     [message] = outbox.outbox
-    assert message.to == "new.person@example.com"
+    assert message.to == "new.person.acme@innovaluation.com"
     assert org.name in message.text
     assert "Ada Admin" in message.text
     assert "a committee member" in message.text
@@ -94,13 +94,13 @@ def test_inviting_again_replaces_the_old_link(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    old = _invited(client, outbox, "again@example.com")
-    new = _invited(client, outbox, "again@example.com", "investor")
+    old = _invited(client, outbox, "again.acme@innovaluation.com")
+    new = _invited(client, outbox, "again.acme@innovaluation.com", "investor")
     assert old != new
     rows = client.get(INVITATIONS).json()
-    assert [(r["email"], r["role"]) for r in rows] == [("again@example.com", "investor")]
+    assert [(r["email"], r["role"]) for r in rows] == [("again.acme@innovaluation.com", "investor")]
 
-    person = verified_user(email="again@example.com")
+    person = verified_user(email="again.acme@innovaluation.com")
     signed_in(client, person)
     assert _accept(client, old).json()["error"]["code"] == "invalid_invitation"
     assert _accept(client, new).status_code == 200
@@ -113,12 +113,12 @@ def test_only_an_owner_invites_an_owner(client: TestClient, outbox: MemoryEmailB
     owner, org = member(MembershipRole.OWNER)
     admin, _ = member(MembershipRole.ADMIN, org)
     signed_in(client, admin)
-    response = _invite(client, "boss@example.com", "owner")
+    response = _invite(client, "boss.acme@innovaluation.com", "owner")
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "owner_only"
     assert outbox.outbox == []
     signed_in(client, owner)
-    assert _invite(client, "boss@example.com", "owner").status_code == 201
+    assert _invite(client, "boss.acme@innovaluation.com", "owner").status_code == 201
 
 
 def test_cannot_invite_an_existing_member(client: TestClient, outbox: MemoryEmailBackend) -> None:
@@ -135,9 +135,9 @@ def test_cannot_invite_an_existing_member(client: TestClient, outbox: MemoryEmai
     "body",
     [
         {"email": "not-an-email", "role": "member"},
-        {"email": "a@example.com", "role": "consultant"},
-        {"email": "a@example.com"},
-        {"email": "a@example.com", "role": "member", "organisation_id": "x"},
+        {"email": "a.acme@innovaluation.com", "role": "consultant"},
+        {"email": "a.acme@innovaluation.com"},
+        {"email": "a.acme@innovaluation.com", "role": "member", "organisation_id": "x"},
     ],
 )
 def test_invite_rejects_bad_input(client: TestClient, body: dict[str, Any]) -> None:
@@ -152,7 +152,7 @@ def test_non_managers_cannot_invite_or_see_invitations(
 ) -> None:
     user, _ = member(role)
     signed_in(client, user)
-    assert _invite(client, "x@example.com").status_code == 403
+    assert _invite(client, "x.acme@innovaluation.com").status_code == 403
     assert client.get(INVITATIONS).status_code == 403
 
 
@@ -169,7 +169,7 @@ def test_a_consultant_cannot_see_or_send_invitations(
     )
     signed_in(client, consultant, org)
     assert client.get(ORG).json()["role"] == "consultant"
-    for response in (client.get(INVITATIONS), _invite(client, "x@example.com")):
+    for response in (client.get(INVITATIONS), _invite(client, "x.acme@innovaluation.com")):
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "forbidden"
     assert outbox.outbox == []
@@ -181,9 +181,11 @@ def test_invitations_are_limited_per_organisation(
     monkeypatch.setattr(invitation_service, "INVITE_LIMIT", 2)
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    assert _invite(client, "a@example.com").status_code == 201
-    assert _invite(client, "b@example.com").status_code == 201
-    assert _invite(client, "c@example.com").json()["error"]["code"] == "too_many_requests"
+    assert _invite(client, "a.acme@innovaluation.com").status_code == 201
+    assert _invite(client, "b.acme@innovaluation.com").status_code == 201
+    assert (
+        _invite(client, "c.acme@innovaluation.com").json()["error"]["code"] == "too_many_requests"
+    )
 
 
 def test_archived_organisation_cannot_invite(client: TestClient, db: Session) -> None:
@@ -191,7 +193,10 @@ def test_archived_organisation_cannot_invite(client: TestClient, db: Session) ->
     signed_in(client, admin)
     org.status = OrganisationStatus.ARCHIVED
     db.flush()
-    assert _invite(client, "a@example.com").json()["error"]["code"] == "organisation_archived"
+    assert (
+        _invite(client, "a.acme@innovaluation.com").json()["error"]["code"]
+        == "organisation_archived"
+    )
 
 
 # Listing and revoking
@@ -199,30 +204,30 @@ def test_archived_organisation_cannot_invite(client: TestClient, db: Session) ->
 
 def test_list_shows_pending_and_expired_but_not_used_ones(client: TestClient) -> None:
     admin, org = member(MembershipRole.ADMIN)
-    InvitationFactory.create(organisation=org, email="pending@example.com")
+    InvitationFactory.create(organisation=org, email="pending.acme@innovaluation.com")
     InvitationFactory.create(
         organisation=org,
-        email="expired@example.com",
+        email="expired.acme@innovaluation.com",
         expires_at=datetime.now(UTC) - timedelta(minutes=1),
     )
     InvitationFactory.create(
-        organisation=org, email="accepted@example.com", accepted_at=datetime.now(UTC)
+        organisation=org, email="accepted.acme@innovaluation.com", accepted_at=datetime.now(UTC)
     )
     InvitationFactory.create(
-        organisation=org, email="revoked@example.com", revoked_at=datetime.now(UTC)
+        organisation=org, email="revoked.acme@innovaluation.com", revoked_at=datetime.now(UTC)
     )
-    InvitationFactory.create(email="other-org@example.com")
+    InvitationFactory.create(email="other-org.globex@innovaluation.com")
     signed_in(client, admin)
     rows = {r["email"]: r for r in client.get(INVITATIONS).json()}
-    assert set(rows) == {"pending@example.com", "expired@example.com"}
-    assert rows["expired@example.com"]["expired"] is True
-    assert rows["pending@example.com"]["expired"] is False
+    assert set(rows) == {"pending.acme@innovaluation.com", "expired.acme@innovaluation.com"}
+    assert rows["expired.acme@innovaluation.com"]["expired"] is True
+    assert rows["pending.acme@innovaluation.com"]["expired"] is False
 
 
 def test_revoke_stops_the_link(client: TestClient, db: Session, outbox: MemoryEmailBackend) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "gone@example.com")
+    token = _invited(client, outbox, "gone.acme@innovaluation.com")
     [row] = client.get(INVITATIONS).json()
     response = client.delete(f"{INVITATIONS}/{row['id']}", headers=csrf(client))
     assert response.status_code == 200
@@ -230,7 +235,7 @@ def test_revoke_stops_the_link(client: TestClient, db: Session, outbox: MemoryEm
     assert client.delete(f"{INVITATIONS}/{row['id']}", headers=csrf(client)).status_code == 404
     assert client.post(PREVIEW, json={"token": token}).status_code == 400
 
-    person = verified_user(email="gone@example.com")
+    person = verified_user(email="gone.acme@innovaluation.com")
     signed_in(client, person)
     assert _accept(client, token).json()["error"]["code"] == "invalid_invitation"
     assert _membership(db, org, person) is None
@@ -238,9 +243,9 @@ def test_revoke_stops_the_link(client: TestClient, db: Session, outbox: MemoryEm
 
 def test_invitations_of_another_organisation_are_not_found(client: TestClient, db: Session) -> None:
     admin, _ = member(MembershipRole.ADMIN)
-    other = InvitationFactory.create(email="theirs@example.com")
+    other = InvitationFactory.create(email="theirs.acme@innovaluation.com")
     signed_in(client, admin)
-    assert "theirs@example.com" not in client.get(INVITATIONS).text
+    assert "theirs.acme@innovaluation.com" not in client.get(INVITATIONS).text
     response = client.delete(f"{INVITATIONS}/{other.id}", headers=csrf(client))
     assert response.status_code == 404
     db.refresh(other)
@@ -253,13 +258,13 @@ def test_invitations_of_another_organisation_are_not_found(client: TestClient, d
 def test_preview_needs_only_the_token(client: TestClient, outbox: MemoryEmailBackend) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "guest@example.com", "investor")
+    token = _invited(client, outbox, "guest.acme@innovaluation.com", "investor")
     client.cookies.clear()
     response = client.post(PREVIEW, json={"token": token})
     assert response.status_code == 200
     body = response.json()
     assert body["organisation_name"] == org.name
-    assert body["email"] == "guest@example.com"
+    assert body["email"] == "guest.acme@innovaluation.com"
     assert body["role"] == "investor"
 
 
@@ -275,9 +280,9 @@ def test_accept_joins_and_switches_to_the_organisation(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "joiner@example.com", "committee")
+    token = _invited(client, outbox, "joiner.acme@innovaluation.com", "committee")
 
-    joiner = verified_user(email="joiner@example.com")
+    joiner = verified_user(email="joiner.acme@innovaluation.com")
     signed_in(client, joiner)
     response = _accept(client, token)
     assert response.status_code == 200, response.text
@@ -286,7 +291,9 @@ def test_accept_joins_and_switches_to_the_organisation(
     assert [m["role"] for m in body["memberships"]] == ["committee"]
     assert client.get(ORG).json()["role"] == "committee"
 
-    invitation = db.scalar(select(Invitation).where(Invitation.email == "joiner@example.com"))
+    invitation = db.scalar(
+        select(Invitation).where(Invitation.email == "joiner.acme@innovaluation.com")
+    )
     assert invitation is not None
     assert invitation.accepted_at is not None
     [event] = db.scalars(
@@ -303,25 +310,25 @@ def test_accept_needs_the_invited_email(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "right@example.com")
-    wrong = verified_user(email="wrong@example.com")
+    token = _invited(client, outbox, "right.acme@innovaluation.com")
+    wrong = verified_user(email="wrong.acme@innovaluation.com")
     signed_in(client, wrong)
     response = _accept(client, token)
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "invitation_email_mismatch"
     assert _membership(db, org, wrong) is None
     # The link still works for the right person.
-    signed_in(client, verified_user(email="right@example.com"))
+    signed_in(client, verified_user(email="right.acme@innovaluation.com"))
     assert _accept(client, token).status_code == 200
 
 
 def test_accept_needs_a_session_and_csrf(client: TestClient, outbox: MemoryEmailBackend) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "csrf@example.com")
+    token = _invited(client, outbox, "csrf.acme@innovaluation.com")
     client.cookies.clear()
     assert client.post(ACCEPT, json={"token": token}).status_code == 401
-    signed_in(client, verified_user(email="csrf@example.com"))
+    signed_in(client, verified_user(email="csrf.acme@innovaluation.com"))
     response = client.post(ACCEPT, json={"token": token})
     assert response.json()["error"]["code"] == "csrf_failed"
 
@@ -330,12 +337,12 @@ def test_accept_an_expired_invitation(client: TestClient, db: Session) -> None:
     _, org = member(MembershipRole.ADMIN)
     invitation = InvitationFactory.create(
         organisation=org,
-        email="late@example.com",
+        email="late.acme@innovaluation.com",
         expires_at=datetime.now(UTC) - timedelta(seconds=1),
     )
     invitation.token_hash = hash_token(invitation_token_value(invitation.id))
     db.flush()
-    person = verified_user(email="late@example.com")
+    person = verified_user(email="late.acme@innovaluation.com")
     signed_in(client, person)
     assert (
         _accept(client, invitation_token_value(invitation.id)).json()["error"]["code"]
@@ -349,10 +356,10 @@ def test_accept_into_an_archived_organisation(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "arch@example.com")
+    token = _invited(client, outbox, "arch.acme@innovaluation.com")
     org.status = OrganisationStatus.ARCHIVED
     db.flush()
-    signed_in(client, verified_user(email="arch@example.com"))
+    signed_in(client, verified_user(email="arch.acme@innovaluation.com"))
     assert _accept(client, token).json()["error"]["code"] == "invalid_invitation"
 
 
@@ -361,8 +368,8 @@ def test_an_existing_member_keeps_their_role(
 ) -> None:
     owner, org = member(MembershipRole.OWNER)
     signed_in(client, owner)
-    token = _invited(client, outbox, "later@example.com", "investor")
-    person = verified_user(email="later@example.com")
+    token = _invited(client, outbox, "later.acme@innovaluation.com", "investor")
+    person = verified_user(email="later.acme@innovaluation.com")
     db.add(Membership(organisation_id=org.id, user_id=person.id, role=MembershipRole.ADMIN))
     db.flush()
     signed_in(client, person)
@@ -380,9 +387,9 @@ def test_cancel_after_accept_is_not_found(
 ) -> None:
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "quick@example.com")
+    token = _invited(client, outbox, "quick.acme@innovaluation.com")
     [row] = client.get(INVITATIONS).json()
-    person = verified_user(email="quick@example.com")
+    person = verified_user(email="quick.acme@innovaluation.com")
     signed_in(client, person)
     assert _accept(client, token).status_code == 200
     signed_in(client, admin)
@@ -397,12 +404,12 @@ def test_invitation_from_a_removed_admin_is_refused(
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
     signed_in(client, admin)
-    token = _invited(client, outbox, "late-joiner@example.com")
+    token = _invited(client, outbox, "late-joiner.acme@innovaluation.com")
     found = _membership(db, org, admin)
     assert found is not None
     db.delete(found)
     db.flush()
-    person = verified_user(email="late-joiner@example.com")
+    person = verified_user(email="late-joiner.acme@innovaluation.com")
     signed_in(client, person)
     assert _accept(client, token).json()["error"]["code"] == "invalid_invitation"
     assert _membership(db, org, person) is None
@@ -414,12 +421,12 @@ def test_owner_invitation_needs_the_sender_to_still_be_an_owner(
     owner, org = member(MembershipRole.OWNER)
     member(MembershipRole.OWNER, org)
     signed_in(client, owner)
-    token = _invited(client, outbox, "heir@example.com", "owner")
+    token = _invited(client, outbox, "heir.acme@innovaluation.com", "owner")
     sender = _membership(db, org, owner)
     assert sender is not None
     sender.role = MembershipRole.ADMIN
     db.flush()
-    heir = verified_user(email="heir@example.com")
+    heir = verified_user(email="heir.acme@innovaluation.com")
     signed_in(client, heir)
     assert _accept(client, token).json()["error"]["code"] == "invalid_invitation"
     assert _membership(db, org, heir) is None
@@ -429,7 +436,7 @@ def test_joining_ends_consultant_access(
     client: TestClient, db: Session, outbox: MemoryEmailBackend
 ) -> None:
     admin, org = member(MembershipRole.ADMIN)
-    amy = verified_user(email="amy-joins@example.com")
+    amy = verified_user(email="amy-joins.acme@innovaluation.com")
     grant = ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,
@@ -462,15 +469,15 @@ def test_one_email_cannot_be_flooded(
     admin, _ = member(MembershipRole.ADMIN)
     signed_in(client, admin)
     for _ in range(2):
-        assert _invite(client, "victim@example.com").status_code == 201
-    refused = _invite(client, "victim@example.com").json()["error"]
+        assert _invite(client, "victim.acme@innovaluation.com").status_code == 201
+    refused = _invite(client, "victim.acme@innovaluation.com").json()["error"]
     assert refused["code"] == "too_many_requests"
     # Says which rule was hit and when the next invitation is allowed.
     assert refused["message"] == (
         "This email has been invited 2 times in the last hour, the most allowed. "
         "Try again in about 1 hour."
     )
-    assert _invite(client, "someone-else@example.com").status_code == 201
+    assert _invite(client, "someone-else.acme@innovaluation.com").status_code == 201
     assert len(outbox.outbox) == 3
 
 
@@ -482,10 +489,12 @@ def test_invitations_are_limited_per_person(
     _, org_b = member(MembershipRole.OWNER)
     MembershipFactory.create(organisation=org_b, user=owner, role=MembershipRole.OWNER)
     signed_in(client, owner, org_a)
-    assert _invite(client, "a@example.com").status_code == 201
+    assert _invite(client, "a.acme@innovaluation.com").status_code == 201
     client.post(
         "/api/v1/me/active-organisation",
         json={"organisation_id": str(org_b.id)},
         headers=csrf(client),
     )
-    assert _invite(client, "b@example.com").json()["error"]["code"] == "too_many_requests"
+    assert (
+        _invite(client, "b.acme@innovaluation.com").json()["error"]["code"] == "too_many_requests"
+    )

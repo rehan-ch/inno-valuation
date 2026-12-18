@@ -223,7 +223,7 @@ def test_the_counts_are_taken_under_locks_held_until_the_run_is_committed(
     """Two requests arriving together must not both read the count before either run is
     written: the organisation's and the person's lock stay taken until commit."""
     org = Organisation(id=uuid.uuid4(), name="Locks")
-    person = User(id=uuid.uuid4(), email="locks@example.com", name="Locks")
+    person = User(id=uuid.uuid4(), email="locks.acme@innovaluation.com", name="Locks")
     ctx = OrgContext(organisation=org, user=person, role=OrgRole.OWNER)
     keys = [f"ai-limit:organisation:{org.id}", f"ai-limit:user:{person.id}"]
     with Session(db_engine) as asking:
