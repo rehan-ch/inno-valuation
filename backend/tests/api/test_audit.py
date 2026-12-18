@@ -50,7 +50,7 @@ def _a_busy_day(client: TestClient, use_ai: UseAi, mia_id: str) -> None:
     # Team and access.
     invited = client.post(
         "/api/v1/organisation/invitations",
-        json={"email": "new.person.acme@innovaluation.com", "role": "member"},
+        json={"email": "new.person.acme@innovaluation.enterprises", "role": "member"},
         headers=csrf(client),
     )
     assert invited.status_code == 201, invited.text
@@ -65,7 +65,7 @@ def _a_busy_day(client: TestClient, use_ai: UseAi, mia_id: str) -> None:
     granted = client.post(
         "/api/v1/organisation/consultants",
         json={
-            "email": "amy.acme@innovaluation.com",
+            "email": "amy.acme@innovaluation.enterprises",
             "expires_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
         },
         headers=csrf(client),
@@ -149,11 +149,12 @@ def test_every_key_action_is_on_record(client: TestClient, use_ai: UseAi) -> Non
         "From member to admin.",
     )
     assert (
-        _one(events, AuditAction.MEMBER_INVITED)["subject"] == "new.person.acme@innovaluation.com"
+        _one(events, AuditAction.MEMBER_INVITED)["subject"]
+        == "new.person.acme@innovaluation.enterprises"
     )
     assert (
         _one(events, AuditAction.CONSULTANT_ACCESS_GRANTED)["subject"]
-        == "amy.acme@innovaluation.com"
+        == "amy.acme@innovaluation.enterprises"
     )
     assert _one(events, AuditAction.ORGANISATION_UPDATED)["detail"] == "Changed: industry."
     assert (

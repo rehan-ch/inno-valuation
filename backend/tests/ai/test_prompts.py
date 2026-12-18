@@ -116,7 +116,7 @@ def test_only_the_general_company_details_are_sent() -> None:
         description="Our confidential launch plan",
         founder_names="Jane Founder",
         website="https://secret.example.com",
-        primary_contact_email="jane.secret@innovaluation.com",
+        primary_contact_email="jane.secret@innovaluation.enterprises",
         industry="Food retail",
         size_band="51-200",
         country="GB",
@@ -126,7 +126,7 @@ def test_only_the_general_company_details_are_sent() -> None:
         "confidential",
         "Jane",
         "secret.example.com",
-        "jane.secret@innovaluation.com",
+        "jane.secret@innovaluation.enterprises",
     ):
         assert private not in user
     assert "Industry: Food retail\nSize: 51-200\nCountry: GB" in user

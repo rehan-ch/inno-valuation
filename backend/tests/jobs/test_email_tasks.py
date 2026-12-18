@@ -59,10 +59,10 @@ def _verify_token(db: Session, **user_kwargs: Any) -> tuple[str, str]:
 
 
 def test_sends_the_verification_link(db: Session, outbox: MemoryEmailBackend) -> None:
-    user_id, token_id = _verify_token(db, email="person.acme@innovaluation.com")
+    user_id, token_id = _verify_token(db, email="person.acme@innovaluation.enterprises")
     assert send_account_email.delay("verify_email", user_id, token_id).get() == SENT
     [message] = outbox.outbox
-    assert message.to == "person.acme@innovaluation.com"
+    assert message.to == "person.acme@innovaluation.enterprises"
     assert user_token_value(uuid.UUID(token_id)) in message.link
 
 
@@ -126,7 +126,7 @@ def test_request_task_skips_unknown_emails(outbox: MemoryEmailBackend) -> None:
 def test_request_task_issues_and_sends_a_reset_link(
     db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    user = UserFactory.create(email="reset.acme@innovaluation.com")
+    user = UserFactory.create(email="reset.acme@innovaluation.enterprises")
     assert request_account_email.delay("reset_password", str(user.id)).get() == QUEUED
     [message] = outbox.outbox
     assert "/reset-password#token=" in message.link
@@ -191,11 +191,11 @@ def flaky(outbox: MemoryEmailBackend, eager_retries: None) -> Iterator[_FlakyBac
 
 
 def test_forgot_password_email_survives_a_provider_error(db: Session, flaky: _FlakyBackend) -> None:
-    user = UserFactory.create(email="reset.acme@innovaluation.com")
+    user = UserFactory.create(email="reset.acme@innovaluation.enterprises")
     assert request_account_email.delay("reset_password", str(user.id)).get() == QUEUED
     assert flaky.attempts == 2
     [message] = flaky.outbox
-    assert message.to == "reset.acme@innovaluation.com"
+    assert message.to == "reset.acme@innovaluation.enterprises"
     assert "/reset-password#token=" in message.link
     # The retry re-sent the same token: no second token, and the cooldown was not hit.
     [token] = db.scalars(select(UserToken).where(UserToken.user_id == user.id)).all()
@@ -208,7 +208,7 @@ def test_sign_up_email_survives_a_provider_error(
     response = client.post(
         "/api/v1/auth/sign-up",
         json={
-            "email": "new.person.acme@innovaluation.com",
+            "email": "new.person.acme@innovaluation.enterprises",
             "name": "New Person",
             "password": TEST_PASSWORD,
             "accepted_terms": True,
@@ -217,7 +217,7 @@ def test_sign_up_email_survives_a_provider_error(
     assert response.status_code < 300, response.text
     assert flaky.attempts == 2
     [message] = flaky.outbox
-    assert message.to == "new.person.acme@innovaluation.com"
+    assert message.to == "new.person.acme@innovaluation.enterprises"
     assert "/verify-email#token=" in message.link
 
 
@@ -263,11 +263,11 @@ def test_log_backend_in_development(
 ) -> None:
     monkeypatch.setattr(get_settings(), "resend_api_key", "")
     assert isinstance(get_email_backend(), LogEmailBackend)
-    user_id, token_id = _verify_token(db, email="dev.acme@innovaluation.com")
+    user_id, token_id = _verify_token(db, email="dev.acme@innovaluation.enterprises")
     with caplog.at_level(logging.INFO, logger="app.emails.backends"):
         send_account_email.delay("verify_email", user_id, token_id).get()
     [record] = [r for r in caplog.records if r.name == "app.emails.backends"]
-    assert "dev.acme@innovaluation.com" in record.getMessage()
+    assert "dev.acme@innovaluation.enterprises" in record.getMessage()
     assert "/verify-email#token=" in record.getMessage()
 
 
@@ -291,7 +291,7 @@ def test_log_backend_refuses_to_run_when_deployed(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(get_settings(), "environment", "production")
     message = render_already_registered(
-        to="a.acme@innovaluation.com", origin="https://app.example.com"
+        to="a.acme@innovaluation.enterprises", origin="https://app.example.com"
     )
     with pytest.raises(EmailNotConfiguredError):
         LogEmailBackend().send(message, idempotency_key="k")
@@ -306,10 +306,10 @@ def test_resend_backend_when_key_is_set(monkeypatch: pytest.MonkeyPatch, db: Ses
     )
     assert isinstance(get_email_backend(), ResendEmailBackend)
 
-    user_id, token_id = _verify_token(db, email="real.acme@innovaluation.com")
+    user_id, token_id = _verify_token(db, email="real.acme@innovaluation.enterprises")
     send_account_email.delay("verify_email", user_id, token_id).get()
     [(params, options)] = sent
-    assert params["to"] == ["real.acme@innovaluation.com"]
+    assert params["to"] == ["real.acme@innovaluation.enterprises"]
     assert params["from"] == get_settings().email_from
     assert params["html"]
     assert params["text"]
@@ -363,12 +363,12 @@ def test_development_delivers_to_the_local_mail_catcher_and_opens_it(
     events = _fake_mailpit(monkeypatch)
     assert isinstance(get_email_backend(), DevSmtpEmailBackend)
 
-    user_id, token_id = _verify_token(db, email="dev.acme@innovaluation.com")
+    user_id, token_id = _verify_token(db, email="dev.acme@innovaluation.enterprises")
     send_account_email.delay("verify_email", user_id, token_id).get()
 
     [(address, mime)] = _FakeSmtp.delivered
     assert address == (get_settings().dev_smtp_host, get_settings().dev_smtp_port)
-    assert mime["To"] == "dev.acme@innovaluation.com"
+    assert mime["To"] == "dev.acme@innovaluation.enterprises"
     assert mime["Subject"].startswith("Confirm your email")
     parts = {part.get_content_type(): part.get_content() for part in mime.iter_parts()}
     assert set(parts) == {"text/plain", "text/html"}
@@ -384,7 +384,9 @@ def test_development_delivers_to_the_local_mail_catcher_and_opens_it(
 def _already_registered() -> Any:
     from app.emails.messages import render_already_registered  # noqa: PLC0415
 
-    return render_already_registered(to="a.acme@innovaluation.com", origin="http://localhost:3000")
+    return render_already_registered(
+        to="a.acme@innovaluation.enterprises", origin="http://localhost:3000"
+    )
 
 
 @pytest.mark.usefixtures("no_override")
@@ -434,7 +436,7 @@ def test_a_stopped_mail_catcher_only_warns(
 
     monkeypatch.setattr("smtplib.SMTP", refuse)
     message = render_already_registered(
-        to="a.acme@innovaluation.com", origin="http://localhost:3000"
+        to="a.acme@innovaluation.enterprises", origin="http://localhost:3000"
     )
     with caplog.at_level(logging.INFO, logger="app.emails.backends"):
         DevSmtpEmailBackend("localhost", 1026, "x@localhost").send(message, idempotency_key="k")
@@ -449,7 +451,7 @@ def test_dev_smtp_backend_refuses_to_run_when_deployed(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(get_settings(), "environment", "production")
     message = render_already_registered(
-        to="a.acme@innovaluation.com", origin="https://app.example.com"
+        to="a.acme@innovaluation.enterprises", origin="https://app.example.com"
     )
     with pytest.raises(EmailNotConfiguredError):
         DevSmtpEmailBackend("localhost", 1026, "x@localhost").send(message, idempotency_key="k")
@@ -459,11 +461,11 @@ def test_dev_smtp_backend_refuses_to_run_when_deployed(monkeypatch: pytest.Monke
 
 
 def test_sends_an_invitation(db: Session, outbox: MemoryEmailBackend) -> None:
-    invitation = InvitationFactory.create(email="guest.acme@innovaluation.com")
+    invitation = InvitationFactory.create(email="guest.acme@innovaluation.enterprises")
     result = send_organisation_email.delay("invitation", str(invitation.id)).get()
     assert result == SENT
     [message] = outbox.outbox
-    assert message.to == "guest.acme@innovaluation.com"
+    assert message.to == "guest.acme@innovaluation.enterprises"
     assert invitation_token_value(invitation.id) in message.link
 
 
@@ -497,9 +499,9 @@ def test_skips_team_emails_for_an_archived_organisation(
 def test_sends_consultant_access_only_while_waiting(
     db: Session, outbox: MemoryEmailBackend
 ) -> None:
-    grant = ConsultantGrantFactory.create(consultant_email="amy.acme@innovaluation.com")
+    grant = ConsultantGrantFactory.create(consultant_email="amy.acme@innovaluation.enterprises")
     assert send_organisation_email.delay("consultant_access", str(grant.id)).get() == SENT
-    assert outbox.outbox[0].to == "amy.acme@innovaluation.com"
+    assert outbox.outbox[0].to == "amy.acme@innovaluation.enterprises"
     grant.revoked_at = datetime.now(UTC)
     db.flush()
     assert send_organisation_email.delay("consultant_access", str(grant.id)).get() == SKIPPED

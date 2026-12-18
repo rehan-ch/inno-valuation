@@ -80,10 +80,10 @@ def test_hash_token_is_sha256_hex() -> None:
 
 
 def test_throttle_key_hides_the_email() -> None:
-    key = throttle_key("person.acme@innovaluation.com")
+    key = throttle_key("person.acme@innovaluation.enterprises")
     assert len(key) == 64
     assert "person" not in key
-    assert key == throttle_key("person.acme@innovaluation.com")
+    assert key == throttle_key("person.acme@innovaluation.enterprises")
 
 
 def test_session_round_trip() -> None:

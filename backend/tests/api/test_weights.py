@@ -166,7 +166,7 @@ def test_only_owners_and_admins_change_the_importance(client: TestClient) -> Non
 
 def test_a_consultant_sees_the_importance_but_cannot_change_it(client: TestClient) -> None:
     _owner, org = member(MembershipRole.OWNER)
-    amy = verified_user(email="amy.acme@innovaluation.com")
+    amy = verified_user(email="amy.acme@innovaluation.enterprises")
     ConsultantGrantFactory.create(
         organisation=org,
         consultant_email=amy.email,
