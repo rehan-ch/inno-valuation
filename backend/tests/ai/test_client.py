@@ -184,6 +184,7 @@ def _settings(environment: str, key: str = "") -> Settings:
             if environment in ("staging", "production")
             else "http://localhost:3000"
         ),
+        file_storage_bucket="example-report-files",
     )
 
 

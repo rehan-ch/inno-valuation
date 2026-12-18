@@ -23,6 +23,8 @@ def _client_for(environment: Environment, monkeypatch: pytest.MonkeyPatch) -> Te
         environment=environment,
         secret_key=STRONG_KEY,
         frontend_origin=LIVE_ORIGIN,
+        file_storage_bucket="example-report-files",
+        forwarded_allow_ips="10.0.0.0/16",
     )
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     return TestClient(main.create_app())

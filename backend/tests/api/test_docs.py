@@ -20,6 +20,9 @@ def _client_for(environment: Environment, monkeypatch: pytest.MonkeyPatch) -> Te
         frontend_origin=(
             LIVE_ORIGIN if environment in ("staging", "production") else "http://localhost:3000"
         ),
+        # What a deployed site must name: its bucket and its proxy's network.
+        file_storage_bucket="example-report-files",
+        forwarded_allow_ips="10.0.0.0/16",
     )
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     return TestClient(main.create_app())
@@ -49,6 +52,8 @@ def test_schema_still_builds_when_hidden(monkeypatch: pytest.MonkeyPatch) -> Non
         environment="production",
         secret_key=STRONG_KEY,
         frontend_origin=LIVE_ORIGIN,
+        file_storage_bucket="example-report-files",
+        forwarded_allow_ips="10.0.0.0/16",
     )
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     # The openapi dump calls app.openapi() directly, so it must work without the route.
