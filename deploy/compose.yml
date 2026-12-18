@@ -1,0 +1,158 @@
+# The live setup on one server (P8.05): the proxy that holds the HTTPS certificate, the
+# website, the API, the background worker, the database and Redis. Report files and
+# database backups are in S3. Steps and reasons: docs/architecture/hosting.md.
+#
+# Run on the server by deploy/server/release.sh, with the server's settings file:
+#
+#   docker compose --env-file /srv/innovaluation/settings.env -f compose.yml up -d
+#
+# Only the proxy is reachable from outside (ports 80 and 443). The memory limits are for a
+# server with 2 GB: no one container can take the machine down with it.
+
+x-logging: &logging
+  # About 50 MB of log per container, oldest lines dropped first.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  image: innovaluation-backend:${IMAGE_TAG:?set IMAGE_TAG}
+  restart: unless-stopped
+  logging: *logging
+  environment: &backend-environment
+    ENVIRONMENT: ${ENVIRONMENT:-production}
+    DATABASE_URL: postgresql+psycopg://innovaluation:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/innovaluation
+    REDIS_URL: redis://redis:6379/0
+    SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+    # The website and the API share one address: the session's cookies belong to one host.
+    FRONTEND_ORIGIN: https://${SITE_DOMAIN:?set SITE_DOMAIN}
+    FILE_STORAGE_BUCKET: ${FILE_STORAGE_BUCKET:?set FILE_STORAGE_BUCKET}
+    # Access to the bucket comes from the server's role; only the region is named.
+    AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:?set AWS_DEFAULT_REGION}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    EMAIL_FROM: ${EMAIL_FROM:-}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    AI_DAILY_SPEND_LIMIT_USD: ${AI_DAILY_SPEND_LIMIT_USD:-100}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN}
+      # The email address Let's Encrypt writes to about the certificate.
+      PROXY_TLS: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificate and its key. Losing this volume means asking for a new certificate.
+      - proxy_data:/data
+      - proxy_config:/config
+    networks:
+      default:
+        # Fixed, because the API trusts this one address to say who the visitor is.
+        ipv4_address: 10.89.0.2
+    mem_limit: 128m
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: innovaluation
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: innovaluation
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U innovaluation"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+    shm_size: 128m
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # The queue of background jobs and the request limits. Kept on disk so that a restart
+    # loses no queued job; refuses new writes when full rather than dropping a job.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 160m
+
+  # Database updates. Not started with the others: release.sh runs it once per release,
+  # before the API and the worker are replaced.
+  migrate:
+    <<: *backend
+    profiles: ["release"]
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    restart: "no"
+    mem_limit: 384m
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      # The proxy's address above: its word on a visitor's address is the only one trusted.
+      FORWARDED_ALLOW_IPS: 10.89.0.2
+    mem_limit: 512m
+
+  worker:
+    <<: *backend
+    # One job at a time: drawing a PDF is the heaviest thing the server does. The process
+    # is replaced after 25 jobs, which hands back the memory the PDF library keeps.
+    command: ["celery", "-A", "app.jobs.celery_app", "worker", "--loglevel=info", "--concurrency=1", "--max-tasks-per-child=25"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.jobs.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+    mem_limit: 640m
+
+  web:
+    image: innovaluation-web:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 384m
+
+networks:
+  default:
+    ipam:
+      config:
+        # Clear of the networks AWS gives a server (172.31.0.0/16 by default). Containers
+        # are given addresses from the upper half only, so the proxy's fixed address in
+        # the lower half is never handed to another container first.
+        - subnet: 10.89.0.0/24
+          gateway: 10.89.0.1
+          ip_range: 10.89.0.128/25
+
+volumes:
+  postgres_data:
+  redis_data:
+  proxy_data:
+  proxy_config:

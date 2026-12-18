@@ -1,0 +1,39 @@
+# The proxy in front of the website and the API (P8.05). It holds the HTTPS certificate,
+# which it gets and renews by itself, and sends plain http to https.
+#
+# One address for both: paths under /api/ go to the API, everything else to the website.
+# The session's cookies belong to one host, so the API cannot live on a host of its own
+# (docs/architecture/docker.md, "One address").
+#
+# A visitor's address reaches the API in X-Forwarded-For. The proxy writes that header
+# itself and drops whatever the visitor sent, so nobody can pick the address the sign-in
+# limit counts them under.
+
+{$SITE_DOMAIN} {
+	# PROXY_TLS is a contact email, "internal" (the trial), or empty. The block states the
+	# proxy's own defaults; it is there so the line is still valid when PROXY_TLS is empty.
+	tls {$PROXY_TLS} {
+		protocols tls1.2 tls1.3
+	}
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format filter {
+			# No visitor's cookies or request token in the access log.
+			request>headers>Cookie delete
+			request>headers>X-Csrf-Token delete
+			request>headers>Authorization delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}
