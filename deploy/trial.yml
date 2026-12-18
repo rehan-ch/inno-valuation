@@ -1,0 +1,38 @@
+# Additions for trying the live setup on a developer's machine (deploy/trial). Not used on
+# the server.
+#
+# - The proxy answers on 127.0.0.1:8443 (https) and :8480 (http), with a certificate it
+#   signs itself, since no public name points at this machine.
+# - An S3 stand-in holds the bucket, so report files and backups take the same road as on
+#   AWS without an AWS account.
+
+x-s3: &s3
+  AWS_ENDPOINT_URL_S3: http://s3:9090
+  AWS_ACCESS_KEY_ID: trial
+  AWS_SECRET_ACCESS_KEY: trial
+
+services:
+  proxy:
+    ports: !override
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8480:80"
+
+  s3:
+    image: adobe/s3mock:latest
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${FILE_STORAGE_BUCKET}
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  migrate:
+    environment: *s3
+  api:
+    environment: *s3
+    depends_on:
+      s3:
+        condition: service_started
+  worker:
+    environment: *s3
+    depends_on:
+      s3:
+        condition: service_started
