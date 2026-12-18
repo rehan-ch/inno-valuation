@@ -27,7 +27,7 @@ function user(overrides: Partial<AdminUserOut> = {}): AdminUserOut {
   return {
     id: "33333333-3333-3333-3333-333333333333",
     name: "Pat Person",
-    email: "pat.acme@innovaluation.com",
+    email: "pat.acme@innovaluation.enterprises",
     email_verified: true,
     active: true,
     platform_admin: false,
@@ -129,7 +129,7 @@ describe("admin panel", () => {
     const calls = stubApi({
       "GET /api/v1/admin/overview": OVERVIEW,
       "GET /api/v1/admin/reports": REPORTS,
-      "POST /api/v1/admin/test-email": { message: "A test email is on its way to staff.acme@innovaluation.com." },
+      "POST /api/v1/admin/test-email": { message: "A test email is on its way to staff.acme@innovaluation.enterprises." },
     });
     const clicker = userEvent.setup();
     renderWithMe(<AdminOverviewPage />, ADMIN);
@@ -141,7 +141,7 @@ describe("admin panel", () => {
     expect(screen.getByText("v2")).toBeInTheDocument();
 
     await clicker.click(screen.getByRole("button", { name: "Send me a test email" }));
-    expect(await screen.findByText("A test email is on its way to staff.acme@innovaluation.com.")).toBeInTheDocument();
+    expect(await screen.findByText("A test email is on its way to staff.acme@innovaluation.enterprises.")).toBeInTheDocument();
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
@@ -164,7 +164,7 @@ describe("admin panel", () => {
     const clicker = userEvent.setup();
     renderWithMe(<AdminUsersPage />, ADMIN);
 
-    expect(await screen.findByText("pat.acme@innovaluation.com")).toBeInTheDocument();
+    expect(await screen.findByText("pat.acme@innovaluation.enterprises")).toBeInTheDocument();
     expect(screen.getByText("You")).toBeInTheDocument();
 
     await clicker.type(screen.getByRole("searchbox", { name: "Name or email" }), "pat");
@@ -249,8 +249,8 @@ describe("admin panel", () => {
             at: "2026-12-09T10:00:00Z",
             action: "user.disabled",
             action_label: "Account disabled",
-            actor: "Staff (staff.acme@innovaluation.com)",
-            subject: "Pat Person (pat.acme@innovaluation.com)",
+            actor: "Staff (staff.acme@innovaluation.enterprises)",
+            subject: "Pat Person (pat.acme@innovaluation.enterprises)",
           },
         ],
         next_before: null,
@@ -260,7 +260,7 @@ describe("admin panel", () => {
     renderWithMe(<AdminActivityPage />, ADMIN);
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Account disabled")).toBeInTheDocument();
-    expect(within(table).getByText("Pat Person (pat.acme@innovaluation.com)")).toBeInTheDocument();
+    expect(within(table).getByText("Pat Person (pat.acme@innovaluation.enterprises)")).toBeInTheDocument();
     await clicker.selectOptions(screen.getByRole("combobox", { name: "Action" }), "user.disabled");
     expect(new URL(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).searchParams.get("action")).toBe(
       "user.disabled",

@@ -16,10 +16,10 @@ describe("ForgotPasswordForm", () => {
     const user = userEvent.setup();
 
     render(<ForgotPasswordForm />);
-    await user.type(screen.getByLabelText("Email address"), "me.acme@innovaluation.com");
+    await user.type(screen.getByLabelText("Email address"), "me.acme@innovaluation.enterprises");
     await user.click(screen.getByRole("button", { name: "Send reset link" }));
 
-    expect(calls[0]?.body).toEqual({ email: "me.acme@innovaluation.com" });
+    expect(calls[0]?.body).toEqual({ email: "me.acme@innovaluation.enterprises" });
     expect(await screen.findByRole("status")).toHaveTextContent("Check your inbox.");
   });
 });

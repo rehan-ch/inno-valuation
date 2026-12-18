@@ -47,15 +47,15 @@ from app.services.audit import AuditAction, record
 LOCAL_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "::1"})
 PASSWORD: Final = "demo-compass-2026"  # noqa: S105 (a local demo account, printed on purpose)
 ORGANISATION: Final = "Northwind Outfitters"
-OWNER_EMAIL: Final = "dana.northwind@innovaluation.com"
+OWNER_EMAIL: Final = "dana.northwind@innovaluation.enterprises"
 PEOPLE: Final = (
     (OWNER_EMAIL, "Dana Okafor", MembershipRole.OWNER),
-    ("marcus.northwind@innovaluation.com", "Marcus Lind", MembershipRole.ADMIN),
-    ("priya.northwind@innovaluation.com", "Priya Raman", MembershipRole.MEMBER),
-    ("tomas.northwind@innovaluation.com", "Tomas Vega", MembershipRole.COMMITTEE),
-    ("ines.northwind@innovaluation.com", "Ines Duarte", MembershipRole.INVESTOR),
+    ("marcus.northwind@innovaluation.enterprises", "Marcus Lind", MembershipRole.ADMIN),
+    ("priya.northwind@innovaluation.enterprises", "Priya Raman", MembershipRole.MEMBER),
+    ("tomas.northwind@innovaluation.enterprises", "Tomas Vega", MembershipRole.COMMITTEE),
+    ("ines.northwind@innovaluation.enterprises", "Ines Duarte", MembershipRole.INVESTOR),
 )
-CONSULTANT: Final = ("amy.consultant@innovaluation.com", "Amy-Renee (consultant)")
+CONSULTANT: Final = ("amy.consultant@innovaluation.enterprises", "Amy-Renee (consultant)")
 
 # How strong the company is on each dimension, in book order (the middle of its answers,
 # 1 to 5), for the first assessment and the one two months later.
@@ -323,7 +323,7 @@ def _confirm(
 def _ideas(api: Api, org_id: uuid.UUID) -> tuple[str, str]:
     """Four ideas at different stages. Returns the first idea and its first assessment,
     which is then scored a second time."""
-    api.sign_in("priya.northwind@innovaluation.com", org_id)
+    api.sign_in("priya.northwind@innovaluation.enterprises", org_id)
     rental: str = api.call("POST", "/ideas", IDEAS[0], ok=201)["id"]
     first = _proposal(api, rental)
     _confirm(
@@ -351,7 +351,7 @@ def _ideas(api: Api, org_id: uuid.UUID) -> tuple[str, str]:
         },
     )
 
-    api.sign_in("marcus.northwind@innovaluation.com", org_id)
+    api.sign_in("marcus.northwind@innovaluation.enterprises", org_id)
     planner: str = api.call("POST", "/ideas", IDEAS[1], ok=201)["id"]
     _confirm(
         api,
@@ -476,8 +476,8 @@ def main() -> int:
 
     print(f"\n{ORGANISATION}  ·  password for every account: {PASSWORD}\n")
     for email, name, role in PEOPLE:
-        print(f"  {role.value:<10} {email:<34} {name}")
-    print(f"  {'consultant':<10} {CONSULTANT[0]:<34} {CONSULTANT[1]}")
+        print(f"  {role.value:<10} {email:<43} {name}")
+    print(f"  {'consultant':<10} {CONSULTANT[0]:<43} {CONSULTANT[1]}")
     print(f"\nOpen {settings.frontend_origin}/sign-in")
     return 0
 
