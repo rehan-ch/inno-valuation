@@ -50,6 +50,8 @@ services:
       - "443:443"
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN}
+      # The site's address, then the addresses that only send visitors on to it.
+      SITE_ADDRESSES: ${SITE_DOMAIN}${SITE_REDIRECT_DOMAINS:+, ${SITE_REDIRECT_DOMAINS}}
       # The email address Let's Encrypt writes to about the certificate.
       PROXY_TLS: ${ACME_EMAIL:-}
     volumes:
