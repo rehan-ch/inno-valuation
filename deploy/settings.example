@@ -7,6 +7,10 @@ ENVIRONMENT=production
 # The web address of the app, without https://. Its DNS record must point at the server
 # before the first release, or no certificate can be issued.
 SITE_DOMAIN=
+# Optional: other addresses that only send a visitor on to the site, with ", " between
+# ("www", or an address the site used to have). Each needs its own DNS record pointing at
+# the server, like the site's.
+SITE_REDIRECT_DOMAINS=
 # Optional: a contact address given to the certificate authority. Without it the
 # certificate still comes from Let's Encrypt; only the second authority the proxy would
 # try when Let's Encrypt refuses is not available.

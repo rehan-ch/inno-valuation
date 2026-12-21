@@ -8,13 +8,24 @@
 # A visitor's address reaches the API in X-Forwarded-For. The proxy writes that header
 # itself and drops whatever the visitor sent, so nobody can pick the address the sign-in
 # limit counts them under.
+#
+# SITE_ADDRESSES is the site's address and, after it, any other address that only sends a
+# visitor on to the site (SITE_REDIRECT_DOMAINS in the settings file): "www", or an address
+# the site used to have, so old links and bookmarks still arrive. Each address gets its own
+# certificate, so its DNS record must point at this server too.
 
-{$SITE_DOMAIN} {
+{$SITE_ADDRESSES} {
 	# PROXY_TLS is a contact email, "internal" (the trial), or empty. The block states the
 	# proxy's own defaults; it is there so the line is still valid when PROXY_TLS is empty.
 	tls {$PROXY_TLS} {
 		protocols tls1.2 tls1.3
 	}
+
+	# Any address but the site's own: on to the site, path and query kept. Nothing is
+	# served under another name, so cookies and the content policy know one host only.
+	@elsewhere not host {$SITE_DOMAIN}
+	redir @elsewhere https://{$SITE_DOMAIN}{uri} permanent
+
 	encode zstd gzip
 
 	@api path /api/*
