@@ -9,6 +9,8 @@
 # headers are on. It signs in nowhere and changes nothing.
 #
 # SMOKE_CURL_ARGS adds curl options, for a site whose name does not resolve yet.
+# SMOKE_REDIRECT_FROM names the other addresses that must send a visitor on to the site
+# (the server's SITE_REDIRECT_DOMAINS), with spaces between.
 set -euo pipefail
 
 base="${1:-}"
@@ -58,6 +60,14 @@ case "$redirect" in
   30[18]\ https://*) ok "plain http is sent to https" ;;
   *) bad "plain http: ${redirect:-no answer} (expected a redirect to https)" ;;
 esac
+
+# An address that only sends visitors on keeps the path and the query, and serves nothing.
+for other in ${SMOKE_REDIRECT_FROM:-}; do
+  redirect="$(get --output /dev/null --write-out '%{http_code} %{redirect_url}' "https://$other/sign-in?next=%2Fideas" || true)"
+  [ "$redirect" = "301 $base/sign-in?next=%2Fideas" ] \
+    && ok "$other sends visitors on to the site" \
+    || bad "$other: ${redirect:-no answer} (expected 301 $base/sign-in?next=%2Fideas)"
+done
 
 # Another site's page may not call the API with the visitor's cookies.
 cors="$(headers -H 'Origin: https://elsewhere.example' "$base/api/v1/health")"
