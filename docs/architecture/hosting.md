@@ -80,6 +80,18 @@ RELEASE_HOST=ubuntu@<server> RELEASE_DOMAIN=<the address> bin/release --rollback
 
 starts the images of the release before. It does not undo a database update. If the newer release changed the database in a way the older code cannot read, restore the backup that was made just before that release (below); everything written since is lost, so prefer fixing forward.
 
+### Changing the site's address
+
+The site answers on one address, `SITE_DOMAIN`. Other addresses can send a visitor on to it: `SITE_REDIRECT_DOMAINS` in the settings file lists them (`www.<the address>`, or the address the site had before), and the proxy answers each with a permanent redirect that keeps the path and the query. Nothing is served under another name, so the session's cookies and the content policy still know one host.
+
+To move the site to a new address:
+
+1. Point the new address's DNS record at the server (and that of every address in `SITE_REDIRECT_DOMAINS`). The proxy asks for a certificate per address when it starts; a name that does not reach the server yet gets none until it does.
+2. In the settings file, set `SITE_DOMAIN` to the new address and put the old one in `SITE_REDIRECT_DOMAINS`.
+3. Release with the new `RELEASE_DOMAIN`: the website image carries the address. `SMOKE_REDIRECT_FROM="<old address> www.<new address>"` in front of `bin/release` makes the smoke test check the redirects too.
+
+Everyone signs in again after a move (the cookies belong to the old host), and links in emails sent before it arrive through the redirect. The site sends `Strict-Transport-Security` with `includeSubDomains`, so once it is on a bare domain a browser that has visited it will open every name under that domain over HTTPS only, for a year.
+
 ## Backups and restore
 
 - **When:** every night at 02:30 UTC (a systemd timer, `innovaluation-backup.timer`) and before every release. By hand: `sudo /srv/innovaluation/deploy/server/backup.sh`.
