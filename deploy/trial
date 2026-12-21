@@ -16,6 +16,8 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
 
 DOMAIN=app.innovaluation.test
+# An address that only sends visitors on to the site, as "www" or an earlier address would.
+OTHER=old.innovaluation.test
 TAG=trial
 export INNOVALUATION_ROOT="${TRIAL_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/innovaluation-trial}"
 export INNOVALUATION_PROJECT=innovaluation-trial
@@ -54,6 +56,7 @@ if [ ! -f "$settings" ]; then
   cat > "$settings" <<SETTINGS
 ENVIRONMENT=production
 SITE_DOMAIN=$DOMAIN
+SITE_REDIRECT_DOMAINS=$OTHER
 ACME_EMAIL=internal
 SECRET_KEY=$(openssl rand -hex 32)
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
@@ -66,8 +69,8 @@ say "Release (as the server does it)"
 deploy/server/release.sh "$TAG"
 
 say "Smoke test"
-SMOKE_CURL_ARGS="--insecure --connect-to $DOMAIN:443:127.0.0.1:8443 --connect-to $DOMAIN:80:127.0.0.1:8480" \
-  bin/smoke-test "https://$DOMAIN"
+SMOKE_CURL_ARGS="--insecure --connect-to $DOMAIN:443:127.0.0.1:8443 --connect-to $DOMAIN:80:127.0.0.1:8480 --connect-to $OTHER:443:127.0.0.1:8443" \
+  SMOKE_REDIRECT_FROM="$OTHER" bin/smoke-test "https://$DOMAIN"
 
 say "Backup, and proof that it restores"
 deploy/server/backup.sh
