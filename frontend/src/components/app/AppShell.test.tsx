@@ -10,6 +10,12 @@ import { AppShell } from "./AppShell";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation")).navigationMock());
 
+const PLATFORM_ADMIN = fakeMe({
+  is_platform_admin: true,
+  active_organisation_id: null,
+  memberships: [],
+});
+
 describe("AppShell", () => {
   beforeEach(() => {
     setLocation("/team");
@@ -78,8 +84,42 @@ describe("AppShell", () => {
     expect(screen.queryByRole("link", { name: "Consultants" })).not.toBeInTheDocument();
   });
 
+  it.each(["/dashboard", "/team", "/organisations/new", "/administrators"])(
+    "sends a platform admin from %s to the admin panel",
+    async (path) => {
+      setLocation(path);
+      stubApi({ "GET /api/v1/me": PLATFORM_ADMIN });
+      render(
+        <AppShell>
+          <p>Page content</p>
+        </AppShell>,
+      );
+      await vi.waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/admin"));
+      expect(screen.queryByText("Page content")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows a platform admin the admin panel and their account, nothing of an organisation", async () => {
+    setLocation("/admin/users");
+    stubApi({ "GET /api/v1/me": PLATFORM_ADMIN });
+    const user = userEvent.setup();
+    render(
+      <AppShell>
+        <p>Page content</p>
+      </AppShell>,
+    );
+    expect(await screen.findByText("Page content")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+    const targets = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(new Set(targets)).toEqual(new Set(["/admin", "/account"]));
+    expect(screen.queryByRole("button", { name: /^Organisation/ })).not.toBeInTheDocument();
+    expect(routerReplace).not.toHaveBeenCalled();
+  });
+
   it("shows the admin panel link to platform staff only", async () => {
-    stubApi({ "GET /api/v1/me": fakeMe({ is_platform_admin: true }) });
+    setLocation("/account");
+    stubApi({ "GET /api/v1/me": PLATFORM_ADMIN });
     const { unmount } = render(
       <AppShell>
         <p>Page content</p>

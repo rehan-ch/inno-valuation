@@ -41,6 +41,7 @@ import {
 } from "@/lib/api/client";
 import { signInHref } from "@/lib/next-param";
 import { getMe } from "@/lib/api/me";
+import { ADMIN_HOME, isPlatformAdminPath } from "@/lib/platform-admin";
 import type { MeOut } from "@/lib/api/types";
 import { activeMembership, canManage } from "@/lib/roles";
 
@@ -180,6 +181,16 @@ export function AppShell({
     return () => setUnauthorizedHandler(null);
   }, [ready, router]);
 
+  // Platform admins belong to no organisation: its pages send them to the admin panel.
+  const misplacedAdmin =
+    state.kind === "ready" &&
+    state.me.is_platform_admin &&
+    !isPlatformAdminPath(pathname);
+
+  useEffect(() => {
+    if (misplacedAdmin) router.replace(ADMIN_HOME);
+  }, [misplacedAdmin, router]);
+
   // Allow users to dismiss the mobile menu with Escape.
   useEffect(() => {
     if (!mobileOpen) return;
@@ -207,7 +218,7 @@ export function AppShell({
     router.push("/sign-in");
   }
 
-  if (state.kind === "loading") {
+  if (state.kind === "loading" || misplacedAdmin) {
     return (
       <main
         id="main"
@@ -234,7 +245,13 @@ export function AppShell({
   const manager =
     !!membership && canManage(membership.role);
 
-  const navItems: NavItem[] = [
+  const accountItem: NavItem = {
+    href: "/account",
+    label: "Account",
+    icon: UserRound,
+  };
+
+  const organisationItems: NavItem[] = [
     {
       href: "/dashboard",
       label: "Dashboard",
@@ -298,19 +315,12 @@ export function AppShell({
         icon: ShieldCheck,
       }]
       : []),
-    ...(me.is_platform_admin
-      ? [{
-        href: "/admin",
-        label: "Admin",
-        icon: ServerCog,
-      }]
-      : []),
-    {
-      href: "/account",
-      label: "Account",
-      icon: UserRound,
-    },
+    accountItem,
   ];
+
+  const navItems: NavItem[] = me.is_platform_admin
+    ? [{ href: ADMIN_HOME, label: "Admin", icon: ServerCog }, accountItem]
+    : organisationItems;
 
   const initial =
     me.name.trim().charAt(0).toUpperCase() || "U";
@@ -334,9 +344,11 @@ export function AppShell({
         >
           <div className="iv-header-inner">
             <Link
-              href="/dashboard"
+              href={me.is_platform_admin ? ADMIN_HOME : "/dashboard"}
               className="iv-brand"
-              aria-label="InnoValuation dashboard"
+              aria-label={
+                me.is_platform_admin ? "InnoValuation admin" : "InnoValuation dashboard"
+              }
               onClick={() => setMobileOpen(false)}
             >
               <span className="iv-brand-mark">
@@ -372,18 +384,22 @@ export function AppShell({
             </nav>
 
             <div className="iv-header-actions iv-header-actions-fixed">
-              <div className="iv-desktop-org">
-                <OrganisationControl />
-              </div>
+              {!me.is_platform_admin && (
+                <>
+                  <div className="iv-desktop-org">
+                    <OrganisationControl />
+                  </div>
 
-              <Link
-                href="/organisations/new"
-                className="iv-header-create"
-                aria-label="New organisation"
-                title="Create organisation"
-              >
-                <Plus size={18} aria-hidden="true" />
-              </Link>
+                  <Link
+                    href="/organisations/new"
+                    className="iv-header-create"
+                    aria-label="New organisation"
+                    title="Create organisation"
+                  >
+                    <Plus size={18} aria-hidden="true" />
+                  </Link>
+                </>
+              )}
 
               <button
                 type="button"
@@ -448,12 +464,14 @@ export function AppShell({
                   </div>
                 </div>
 
-                <div className="iv-mobile-org">
-                  <span className="iv-mobile-caption">
-                    YOUR WORKSPACE
-                  </span>
-                  <OrganisationControl />
-                </div>
+                {!me.is_platform_admin && (
+                  <div className="iv-mobile-org">
+                    <span className="iv-mobile-caption">
+                      YOUR WORKSPACE
+                    </span>
+                    <OrganisationControl />
+                  </div>
+                )}
 
                 <span className="iv-mobile-caption iv-menu-caption">
                   MAIN MENU
@@ -474,19 +492,21 @@ export function AppShell({
                 </nav>
 
                 <div className="iv-mobile-footer">
-                  <Link
-                    href="/organisations/new"
-                    className="iv-mobile-secondary"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    <Plus size={18} aria-hidden="true" />
-                    <span>New organisation</span>
-                    <ArrowUpRight
-                      size={15}
-                      className="ml-auto"
-                      aria-hidden="true"
-                    />
-                  </Link>
+                  {!me.is_platform_admin && (
+                    <Link
+                      href="/organisations/new"
+                      className="iv-mobile-secondary"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <Plus size={18} aria-hidden="true" />
+                      <span>New organisation</span>
+                      <ArrowUpRight
+                        size={15}
+                        className="ml-auto"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  )}
 
                   <button
                     type="button"

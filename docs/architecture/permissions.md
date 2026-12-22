@@ -5,7 +5,7 @@ One table decides who may do what inside an organisation: `ROLE_PERMISSIONS` in 
 ## Who has a role in an organisation
 - A member has the role on their `memberships` row: `owner`, `admin`, `member`, `committee` or `investor` (investor is PROVISIONAL, see open-questions Q13).
 - A consultant has the role `consultant` only while a live `consultant_grants` row exists for them (accepted, not revoked, `expires_at` in the future). A consultant is never a member, and the role is read-only.
-- Platform staff (`users.is_platform_admin`) get nothing automatic over client data. They see an organisation only if they are also a member of it, or through consultant access the organisation gives them (that access is the client's consent).
+- Platform staff (`users.is_platform_admin`) get nothing automatic over client data. They belong to no organisation: the API refuses (403 `platform_admin_has_no_organisation`) when a platform admin creates an organisation, accepts an invitation or accepts consultant access, and `python -m app.platform_admins grant` refuses an account that is a member of an organisation or has live consultant access. Someone who needs both uses two accounts. On the website they land on `/admin` after signing in, are sent there from any organisation's page, and keep only the admin panel and their account.
 
 `current_org` re-checks the membership or grant on every request, so a removed member or an ended grant loses access at once (404 `not_found`).
 
