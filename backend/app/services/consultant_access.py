@@ -27,7 +27,7 @@ from app.models import ConsultantGrant, Membership, Organisation, User
 from app.models.enums import ConsultantGrantScope, OrganisationStatus
 from app.services import members
 from app.services.audit import AuditAction, record
-from app.services.organisations import enforce_limit, lock_organisation
+from app.services.organisations import enforce_limit, lock_organisation, refuse_platform_admin
 
 logger = logging.getLogger(__name__)
 
@@ -334,6 +334,7 @@ def accept(db: Session, user: User, *, grant_id: uuid.UUID) -> ConsultantGrant:
     if not _giver_still_manages(db, found):
         # As with invitations: access is honoured only while whoever gave it still could.
         raise AppError("not_found", "Consultant access not found.", 404)
+    refuse_platform_admin(db, user)
     found.consultant_user_id = user.id
     found.accepted_at = datetime.now(UTC)
     record(

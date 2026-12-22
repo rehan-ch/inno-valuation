@@ -82,6 +82,27 @@ describe("SignInForm", () => {
     expect(routerPush).toHaveBeenCalledWith("/organisations/new");
   });
 
+  it.each([
+    ["no ?next=", "/sign-in", "/admin"],
+    ["an organisation's page", "/sign-in?next=%2Fdashboard", "/admin"],
+    ["an invitation", "/sign-in?next=%2Finvitations%2Faccept#token=tok1", "/admin"],
+    ["an admin page", "/sign-in?next=%2Fadmin%2Fusers%3Fpage%3D2", "/admin/users?page=2"],
+  ])("sends a platform admin to the admin panel, with %s", async (_name, from, to) => {
+    setLocation(from);
+    stubApi({
+      "POST /api/v1/auth/sign-in": fakeMe({
+        is_platform_admin: true,
+        active_organisation_id: null,
+        memberships: [],
+      }),
+    });
+
+    render(<SignInForm />);
+    await fillAndSubmit();
+
+    expect(routerPush).toHaveBeenCalledExactlyOnceWith(to);
+  });
+
   it("shows the backend message for wrong credentials", async () => {
     stubApi({
       "POST /api/v1/auth/sign-in": errorResponse(

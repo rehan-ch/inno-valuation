@@ -31,6 +31,7 @@ from app.core.settings import get_settings
 from app.models import (
     AiRun,
     AuditEvent,
+    ConsultantGrant,
     Idea,
     IqAssessment,
     Membership,
@@ -179,11 +180,33 @@ def enable_account(db: Session, admin: User, user_id: uuid.UUID) -> User:
     return user
 
 
+def _belongs_to_an_organisation(db: Session, user: User) -> bool:
+    member = select(Membership.id).where(Membership.user_id == user.id)
+    consultant = select(ConsultantGrant.id).where(
+        ConsultantGrant.consultant_user_id == user.id,
+        ConsultantGrant.accepted_at.is_not(None),
+        ConsultantGrant.revoked_at.is_(None),
+        ConsultantGrant.expires_at > datetime.now(UTC),
+    )
+    return bool(db.scalar(select(or_(member.exists(), consultant.exists()))))
+
+
 def set_platform_admin(db: Session, user: User, *, admin: bool) -> bool:
     """Make ``user`` platform staff or not, from the command line (no actor). Returns
-    whether anything changed. Commits."""
+    whether anything changed. Commits.
+
+    Platform staff belong to no organisation, so an account that is a member of one, or has
+    live consultant access to one, is refused. The row lock waits for a join in progress
+    (its foreign key holds the user's row), so the check sees it."""
+    db.refresh(user, with_for_update=True)
     if user.is_platform_admin == admin:
         return False
+    if admin and _belongs_to_an_organisation(db, user):
+        raise AppError(
+            "account_has_organisation",
+            "That account belongs to an organisation. Use an account without one.",
+            409,
+        )
     user.is_platform_admin = admin
     record(
         db,
