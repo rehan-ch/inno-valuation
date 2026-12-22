@@ -13,6 +13,7 @@ import { resendVerification, signIn } from "@/lib/api/auth";
 import type { MeOut } from "@/lib/api/types";
 import { useSubmit } from "@/lib/forms";
 import { safeNextFromLocation } from "@/lib/next-param";
+import { ADMIN_HOME, isPlatformAdminPath } from "@/lib/platform-admin";
 
 function landingPage(me: MeOut): string {
   if (me.memberships.length > 0) return "/dashboard";
@@ -82,9 +83,17 @@ export function SignInForm() {
     const me = await run(() => signIn(email, password));
 
     if (me) {
+      const next = safeNextFromLocation();
+
+      // A platform admin has no organisation, so no other page is of use to them.
+      if (me.is_platform_admin) {
+        router.push(next && isPlatformAdminPath(next) ? next : ADMIN_HOME);
+        return;
+      }
+
       // Preserve invitation fragments during redirects.
       router.push(
-        (safeNextFromLocation() ?? landingPage(me)) +
+        (next ?? landingPage(me)) +
         window.location.hash,
       );
     }

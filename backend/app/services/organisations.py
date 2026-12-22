@@ -84,11 +84,28 @@ def lock_organisation(db: Session, org: Organisation) -> None:
     db.execute(select(Organisation.id).where(Organisation.id == org.id).with_for_update())
 
 
+def refuse_platform_admin(db: Session, user: User) -> None:
+    """Platform staff belong to no organisation: they cannot create one, join one or be its
+    consultant. Call it in the transaction that would add them. The shared lock makes it
+    wait for, and then see, a grant of the flag in progress (``set_platform_admin``)."""
+    is_admin = db.scalar(
+        select(User.is_platform_admin).where(User.id == user.id).with_for_update(read=True)
+    )
+    if is_admin:
+        raise AppError(
+            "platform_admin_has_no_organisation",
+            "A platform admin account cannot belong to an organisation. "
+            "Use a different account for this.",
+            403,
+        )
+
+
 def create_organisation(db: Session, *, creator: User, values: dict[str, Any]) -> Organisation:
     """Create an organisation with ``creator`` as its owner. Commits."""
     unknown = set(values) - EDITABLE_FIELDS
     if unknown:
         raise ValueError(f"Not settable: {sorted(unknown)}")
+    refuse_platform_admin(db, creator)
     enforce_limit(
         db,
         Organisation.created_at,

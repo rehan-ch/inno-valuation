@@ -13,9 +13,10 @@ from sqlalchemy.orm import Session
 
 from app import platform_admins
 from app.api.v1 import admin as admin_routes
+from app.core.security import hash_token, invitation_token_value
 from app.emails.backends import MemoryEmailBackend
 from app.jobs.tasks import emails as email_tasks
-from app.models import AuditEvent, Report, User
+from app.models import AuditEvent, Membership, Report, User
 from app.models.enums import (
     AdviceSubject,
     AiRunStatus,
@@ -30,7 +31,9 @@ from tests.api.flows import as_user
 from tests.api.helpers import csrf, member, signed_in
 from tests.factories import (
     AiRunFactory,
+    ConsultantGrantFactory,
     IdeaFactory,
+    InvitationFactory,
     OrganisationFactory,
     UserFactory,
     verified_user,
@@ -465,6 +468,77 @@ def test_the_trail_is_paged(client: TestClient, db: Session) -> None:
     seen = [e["id"] for e in first["events"]] + [e["id"] for e in rest["events"]]
     assert len(seen) == len(set(seen)) >= 4
     assert rest["next_before"] is None
+
+
+# Platform staff belong to no organisation
+
+
+def test_a_platform_admin_cannot_create_an_organisation(client: TestClient, db: Session) -> None:
+    staff = _admin(client)
+    response = client.post(
+        "/api/v1/organisations", json={"name": "Acme", "currency": "GBP"}, headers=csrf(client)
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["error"]["code"] == "platform_admin_has_no_organisation"
+    assert not _belongs(db, staff)
+
+
+def test_a_platform_admin_cannot_accept_an_invitation(client: TestClient, db: Session) -> None:
+    staff = _admin(client)
+    owner, org = member(MembershipRole.OWNER)
+    invitation = InvitationFactory.create(
+        organisation=org, email=staff.email, invited_by_user_id=owner.id
+    )
+    invitation.token_hash = hash_token(invitation_token_value(invitation.id))
+    db.flush()
+    response = client.post(
+        "/api/v1/invitations/accept",
+        json={"token": invitation_token_value(invitation.id)},
+        headers=csrf(client),
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["error"]["code"] == "platform_admin_has_no_organisation"
+    assert invitation.accepted_at is None
+    assert not _belongs(db, staff)
+
+
+def test_a_platform_admin_cannot_accept_consultant_access(client: TestClient, db: Session) -> None:
+    staff = _admin(client)
+    owner, org = member(MembershipRole.OWNER)
+    grant = ConsultantGrantFactory.create(
+        organisation=org, consultant_email=staff.email, granted_by_user_id=owner.id
+    )
+    response = client.post(f"/api/v1/me/consultant-access/{grant.id}/accept", headers=csrf(client))
+    assert response.status_code == 403, response.text
+    assert response.json()["error"]["code"] == "platform_admin_has_no_organisation"
+    assert grant.accepted_at is None
+
+
+def test_the_command_refuses_an_account_with_an_organisation(
+    db: Session, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(platform_admins, "SessionLocal", lambda: _Borrowed(db))
+    owner, _ = member(MembershipRole.OWNER)
+    consultant = verified_user()
+    grant = ConsultantGrantFactory.create(
+        consultant_email=consultant.email,
+        consultant_user_id=consultant.id,
+        accepted_at=datetime.now(UTC),
+    )
+    for person in (owner, consultant):
+        assert platform_admins.main(["grant", person.email]) == 1
+        assert "belongs to an organisation" in capsys.readouterr().out
+        assert person.is_platform_admin is False
+
+    # Access that has ended does not count.
+    grant.revoked_at = datetime.now(UTC)
+    db.flush()
+    assert platform_admins.main(["grant", consultant.email]) == 0
+    assert consultant.is_platform_admin is True
+
+
+def _belongs(db: Session, user: User) -> bool:
+    return db.scalar(select(Membership.id).where(Membership.user_id == user.id)) is not None
 
 
 # The command that makes platform admins
