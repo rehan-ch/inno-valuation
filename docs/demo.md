@@ -43,7 +43,7 @@ Things to know before you start:
 
 ## Not in this tour
 
-- The platform admin panel (`/admin`) is for platform staff only and answers "not found" to everyone else, the demo owner included. To see it locally, run `uv run python -m app.platform_admins grant dana.northwind@innovaluation.enterprises` in `backend/` and sign in again.
+- The platform admin panel (`/admin`) is for platform staff only and answers "not found" to everyone else, the demo owner included. A platform admin has no organisation, so none of the demo company's members can be one. To see it locally, sign up with a new address, confirm it from the email in Mailpit (http://localhost:8025), run `uv run python -m app.platform_admins grant <that address>` in `backend/` and sign in.
 - AI advice is built but hidden until the server has an AI key. With a key: open a readiness result or an idea's confirmed scores, "Get AI advice", and after about a minute the page shows what the result means, a consultation suggestion, recommendations for the priorities (the method's next steps as written, beside the AI's advice) and actions to close the gaps; each dimension page shows its own part, and a PDF report made afterwards carries it.
 - Not built: the AI's questions about the company before scoring (waits for Amy's answer on sending company details to the AI provider, and the AI key).
 - Not live yet: the app runs on this machine only until hosting is set up.

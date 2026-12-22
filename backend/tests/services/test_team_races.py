@@ -20,6 +20,7 @@ from app.core.security import hash_token, invitation_token_value
 from app.models import AuditEvent, Invitation, Membership, Organisation, User
 from app.models.enums import MembershipRole
 from app.services import invitations, members
+from app.services.admin import set_platform_admin
 from app.services.audit import AuditAction
 
 
@@ -210,6 +211,46 @@ def test_two_accepts_of_one_link_join_once(db_engine: Engine, world: World, atte
             update(Invitation).where(Invitation.id == world.invitation_id).values(accepted_at=None)
         )
         session.commit()
+
+
+@pytest.mark.parametrize("attempt", range(5))
+def test_joining_and_becoming_a_platform_admin_never_both_succeed(
+    db_engine: Engine, world: World, attempt: int
+) -> None:
+    """Platform staff belong to no organisation, also when both happen at the same moment."""
+    del attempt
+
+    def accept() -> object:
+        with Session(db_engine) as session:
+            user = session.get(User, world.invitee_id)
+            assert user is not None
+            return invitations.accept(session, user, token=world.token)
+
+    def grant() -> object:
+        with Session(db_engine) as session:
+            user = session.get(User, world.invitee_id)
+            assert user is not None
+            return set_platform_admin(session, user, admin=True)
+
+    accepted, granted = _run_together(accept, grant)
+    try:
+        if isinstance(accepted, Organisation):
+            assert _code(granted) == "account_has_organisation", repr(granted)
+        else:
+            assert _code(accepted) == "platform_admin_has_no_organisation", repr(accepted)
+            assert granted is True
+        with Session(db_engine) as session:
+            user = session.get(User, world.invitee_id)
+            assert user is not None
+            joined = session.scalar(
+                select(Membership.id).where(Membership.user_id == world.invitee_id)
+            )
+            assert user.is_platform_admin is (joined is None)
+    finally:
+        # This event names no organisation, so the fixture would leave it behind.
+        with Session(db_engine) as session:
+            session.execute(delete(AuditEvent).where(AuditEvent.target_id == world.invitee_id))
+            session.commit()
 
 
 def test_role_is_re_read_even_when_the_session_holds_it(db_engine: Engine, world: World) -> None:

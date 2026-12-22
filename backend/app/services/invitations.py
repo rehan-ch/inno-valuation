@@ -39,7 +39,7 @@ from app.models import Invitation, Membership, Organisation, User
 from app.models.enums import MembershipRole, OrganisationStatus
 from app.services import consultant_access, members
 from app.services.audit import AuditAction, record
-from app.services.organisations import enforce_limit, lock_organisation
+from app.services.organisations import enforce_limit, lock_organisation, refuse_platform_admin
 from app.services.team_emails import INVITATION_LIFETIME, invitation_is_pending
 
 logger = logging.getLogger(__name__)
@@ -264,6 +264,7 @@ def accept(db: Session, user: User, *, token: str) -> Organisation:
         )
     if not members.may_give_role(org, db, invitation.invited_by_user_id, invitation.role):
         raise _invalid()
+    refuse_platform_admin(db, user)
     already_member = members.find_membership(org, db, user.id) is not None
     if not already_member:
         db.add(Membership(organisation_id=org.id, user_id=user.id, role=invitation.role))
