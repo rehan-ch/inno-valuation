@@ -212,7 +212,11 @@ with create_engine(get_settings().database_url, connect_args={'connect_timeout':
   trap 'rm -f "${req:-}"' EXIT  # also on a failed step, which exits the script
   (cd backend && uv export --frozen --no-dev --no-emit-project --format requirements-txt -o "$req" >/dev/null 2>&1) \
     || fail "could not export the backend dependency list for the audit. Run 'uv export --frozen --no-dev' in backend/ to see why."
-  uvx --quiet pip-audit --disable-pip --require-hashes --strict -r "$req" \
+  # One exception, also in .github/workflows/ci.yml: a crash in pillow's ImageMath, with no
+  # fixed version on 2026-12-22. Only WeasyPrint uses pillow here, nothing calls ImageMath
+  # and the app takes no image uploads. Remove it once a fixed pillow is in uv.lock.
+  uvx --quiet pip-audit --disable-pip --require-hashes --strict \
+    --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "$req" \
     || fail "a backend dependency has a known vulnerability (or the audit could not run). Upgrade it."
   rm -f "$req"
 
