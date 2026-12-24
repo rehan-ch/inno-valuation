@@ -74,7 +74,7 @@ export function AdminAiUsagePage() {
           ))}
         </SelectField>
       </div>
-      {state.kind === "loading" && <Loading>Loading AI usage...</Loading>}
+      {state.kind === "loading" && <Loading variant="inline">Loading AI usage...</Loading>}
       {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
       {state.kind === "ready" && (
         <>

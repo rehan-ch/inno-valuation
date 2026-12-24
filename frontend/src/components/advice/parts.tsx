@@ -115,7 +115,7 @@ export function PartSection({
         )}
       </div>
       <div className="mt-3 space-y-3">
-        {pending && !stalled && <Loading>{pendingText}</Loading>}
+        {pending && !stalled && <Loading variant="inline">{pendingText}</Loading>}
         {pending && stalled && <p className="text-sm text-neutral-600">Not ready yet.</p>}
         {meta.status === "failed" && (
           <Alert tone="error">
