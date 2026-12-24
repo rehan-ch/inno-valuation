@@ -185,7 +185,7 @@ export function AssessmentPage({
       <div className="space-y-6">
         {header}
         <Card>
-          <Loading>
+          <Loading variant="inline">
             The AI is reading the idea and proposing a score for each
             dimension...
           </Loading>

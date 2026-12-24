@@ -1,0 +1,1593 @@
+/* ==========================================
+   InnoValuation — Dimension Workspace
+   ========================================== */
+
+.iv-dimension-page {
+    --dm-navy: #071426;
+    --dm-gold: #dfb86f;
+    --dm-ink: #10243b;
+    --dm-muted: #64748b;
+    --dm-border: #e0e7f0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+
+    width: 100%;
+    min-width: 0;
+    padding: 8px 0 48px;
+
+    color: var(--dm-ink);
+    font-size: 1rem;
+}
+
+/* Dimension navigation */
+
+.iv-dimension-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.iv-dimension-nav-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+.iv-dimension-nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-width: 0;
+    min-height: 40px;
+    padding: 10px 15px;
+
+    border: 1px solid #dce4ee;
+    border-radius: 10px;
+
+    background: #fff;
+    color: #52657b;
+
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+
+    box-shadow: 0 3px 8px rgba(16, 36, 59, 0.04);
+
+    transition:
+        transform 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.iv-dimension-nav-link svg {
+    flex-shrink: 0;
+}
+
+.iv-dimension-nav-link:hover {
+    transform: translateY(-2px);
+    border-color: #c9ad77;
+    box-shadow: 0 6px 15px rgba(16, 36, 59, 0.08);
+}
+
+.iv-dimension-nav-link:focus-visible {
+    outline: 2px solid #a58244;
+    outline-offset: 3px;
+}
+
+.iv-dimension-nav-next {
+    border-color: #2d465f;
+    background: linear-gradient(135deg, #203950, #0c1c2e);
+    color: #f4d99e;
+}
+
+.iv-dimension-nav-next:hover {
+    color: #fff;
+}
+
+/* Premium dimension hero */
+
+.iv-dimension-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr) 240px;
+    align-items: center;
+    gap: 24px;
+
+    min-height: 245px;
+    padding: 34px 44px;
+    overflow: hidden;
+
+    border: 1px solid #294058;
+    border-radius: 24px;
+
+    background:
+        radial-gradient(ellipse at 88% 45%,
+            #29435e 0%,
+            transparent 43%),
+        linear-gradient(125deg, #071426, #11243a);
+
+    color: #fff;
+    box-shadow: 0 20px 45px rgba(7, 20, 38, 0.14);
+
+    animation: iv-dimension-enter 500ms ease both;
+}
+
+.iv-dimension-hero::before {
+    content: "";
+    position: absolute;
+
+    top: 0;
+    left: 44px;
+
+    width: 90px;
+    height: 3px;
+
+    border-radius: 0 0 8px 8px;
+
+    background: linear-gradient(90deg,
+            #dfb86f,
+            #f4d99e);
+}
+
+.iv-dimension-hero-content {
+    min-width: 0;
+    z-index: 1;
+}
+
+.iv-dimension-category {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--dm-gold);
+
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.iv-dimension-category svg {
+    flex-shrink: 0;
+}
+
+.iv-dimension-hero h1 {
+    margin-top: 15px;
+
+    color: #fff;
+
+    font-size: clamp(30px, 3.8vw, 49px);
+    font-weight: 750;
+    line-height: 1.16;
+    letter-spacing: -0.045em;
+
+    overflow-wrap: anywhere;
+}
+
+/* Position within the twelve dimensions */
+
+.iv-dimension-position {
+    max-width: 330px;
+    margin-top: 25px;
+}
+
+.iv-dimension-position>span {
+    color: #b7c5d8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.iv-dimension-position-track {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 9px;
+}
+
+.iv-dimension-position-track span {
+    height: 4px;
+    border-radius: 6px;
+    background: #354a60;
+}
+
+.iv-dimension-position-track span.is-active {
+    background: linear-gradient(90deg,
+            #dfb86f,
+            #f4d99e);
+
+    box-shadow: 0 0 8px rgba(223, 184, 111, 0.45);
+}
+
+/* 3D dimension icon */
+
+.iv-dimension-visual {
+    position: relative;
+    display: grid;
+    place-items: center;
+
+    height: 200px;
+    min-width: 0;
+
+    perspective: 900px;
+}
+
+.iv-dimension-orbit {
+    position: absolute;
+
+    width: 190px;
+    height: 190px;
+
+    border: 1px solid rgba(223, 184, 111, 0.17);
+    border-radius: 50%;
+
+    box-shadow:
+        0 0 0 12px rgba(255, 255, 255, 0.025),
+        0 0 0 24px rgba(255, 255, 255, 0.015);
+}
+
+.iv-dimension-orbit-secondary {
+    position: absolute;
+
+    width: 166px;
+    height: 166px;
+
+    border: 1px dashed rgba(223, 184, 111, 0.35);
+    border-radius: 50%;
+
+    animation: iv-dimension-spin 35s linear infinite;
+}
+
+.iv-dimension-hero-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+
+    width: 116px;
+    height: 116px;
+
+    border: 1px solid #405a74;
+    border-radius: 30px;
+
+    background: linear-gradient(145deg,
+            #304e6a,
+            #091728);
+
+    color: var(--dm-gold);
+
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.16),
+        0 18px 35px rgba(0, 0, 0, 0.28);
+
+    animation: iv-dimension-float 5s ease-in-out infinite;
+}
+
+/* About the dimension */
+
+.iv-dimension-overview {
+    min-width: 0;
+    padding: 26px;
+
+    border: 1px solid var(--dm-border);
+    border-radius: 22px;
+
+    background: #fff;
+    box-shadow: 0 12px 35px rgba(16, 36, 59, 0.06);
+
+    animation: iv-dimension-enter 550ms ease both;
+}
+
+.iv-dimension-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.iv-dimension-section-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    width: 48px;
+    height: 48px;
+
+    border: 1px solid #314b66;
+    border-radius: 13px;
+
+    background: linear-gradient(145deg,
+            #25415e,
+            #071426);
+
+    color: var(--dm-gold);
+
+    box-shadow: 0 6px 12px rgba(7, 20, 38, 0.13);
+}
+
+.iv-dimension-section-heading h2 {
+    color: var(--dm-ink);
+
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+}
+
+.iv-dimension-description {
+    margin-top: 17px;
+
+    color: #52657b;
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+/* Dimension aspects */
+
+.iv-dimension-aspects {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid #e6ebf2;
+}
+
+.iv-dimension-aspects h3 {
+    color: var(--dm-ink);
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.iv-dimension-aspects-grid {
+    display: grid;
+
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+
+    margin-top: 14px;
+    padding: 0;
+
+    list-style: none;
+}
+
+.iv-dimension-aspect {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-width: 0;
+    min-height: 76px;
+    padding: 14px;
+
+    border: 1px solid #e0e7f0;
+    border-radius: 13px;
+
+    background: linear-gradient(145deg,
+            #ffffff,
+            #f5f8fc);
+
+    box-shadow: 0 3px 10px rgba(16, 36, 59, 0.035);
+
+    transition:
+        transform 250ms ease,
+        border-color 250ms ease,
+        box-shadow 250ms ease;
+
+    animation: iv-dimension-enter 450ms ease both;
+}
+
+.iv-dimension-aspect-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    border: 1px solid #304960;
+    border-radius: 11px;
+
+    background: linear-gradient(145deg,
+            #25415d,
+            #0a192b);
+
+    color: var(--dm-gold);
+
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.14),
+        0 4px 8px rgba(7, 20, 38, 0.12);
+
+    transition:
+        transform 250ms ease,
+        box-shadow 250ms ease;
+}
+
+.iv-dimension-aspect-name {
+    color: var(--dm-ink);
+
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+.iv-dimension-aspect:nth-child(2n) {
+    animation-delay: 50ms;
+}
+
+.iv-dimension-aspect:nth-child(3n) {
+    animation-delay: 100ms;
+}
+
+@media (hover: hover) {
+    .iv-dimension-aspect:hover {
+        transform: translateY(-4px);
+        border-color: #d8be8b;
+        box-shadow: 0 9px 22px rgba(16, 36, 59, 0.09);
+    }
+
+    .iv-dimension-aspect:hover .iv-dimension-aspect-icon {
+        transform:
+            perspective(400px) rotateY(-10deg) rotateX(5deg);
+
+        box-shadow: 0 7px 14px rgba(7, 20, 38, 0.2);
+    }
+}
+
+/* Motion */
+
+@keyframes iv-dimension-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes iv-dimension-float {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes iv-dimension-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive layout */
+
+@media (max-width: 1100px) {
+    .iv-dimension-aspects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .iv-dimension-page {
+        gap: 18px;
+    }
+
+    .iv-dimension-navigation {
+        align-items: flex-start;
+    }
+
+    .iv-dimension-nav-link {
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+
+    .iv-dimension-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        padding: 25px;
+    }
+
+    .iv-dimension-visual {
+        height: 165px;
+        transform: scale(0.85);
+    }
+
+    .iv-dimension-overview {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .iv-dimension-section-heading h2 {
+        font-size: 19px;
+    }
+
+    .iv-dimension-description {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .iv-dimension-aspects-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .iv-dimension-aspect {
+        min-height: 62px;
+    }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .iv-dimension-page *,
+    .iv-dimension-page *::before,
+    .iv-dimension-page *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ==========================================
+   InnoValuation — Assessment Panels
+   ========================================== */
+
+.iv-dimension-assessment {
+    min-width: 0;
+    padding: 26px;
+    border: 1px solid var(--dm-border);
+    border-radius: 22px;
+    background: #fff;
+
+    box-shadow: 0 12px 35px rgba(16, 36, 59, 0.06);
+
+    animation: iv-dimension-enter 500ms ease both;
+}
+
+/* Assessment header */
+
+.iv-dimension-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.iv-dimension-panel-identity {
+    display: flex;
+    align-items: center;
+    flex: 1 1 200px;
+
+    min-width: 0;
+    gap: 13px;
+}
+
+.iv-dimension-panel-identity h2 {
+    color: var(--dm-ink);
+
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+}
+
+.iv-dimension-panel-identity p {
+    margin-top: 4px;
+
+    color: var(--dm-muted);
+    font-size: 12px;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.iv-dimension-panel-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Assessment status */
+
+.iv-dimension-assessment-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 7px 11px;
+
+    border: 1px solid #e0e7ef;
+    border-radius: 8px;
+
+    background: #f2f5f9;
+    color: #64748b;
+
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.iv-dimension-assessment-status>span {
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+/* ==========================================
+   Premium Empty Assessment State
+   ========================================== */
+
+.iv-dimension-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 30px 20px;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+
+    background: radial-gradient(ellipse at 50% 20%,
+            #edf2f8,
+            #f9fbfd 70%);
+
+    text-align: center;
+}
+
+.iv-dimension-empty-orbit {
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    width: 120px;
+    height: 120px;
+
+    margin-bottom: 15px;
+}
+
+.iv-dimension-empty-orbit::before {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    border: 1px solid #dbe4ef;
+    border-radius: 50%;
+
+    background: #eaf0f7;
+
+    box-shadow: 0 0 0 8px rgba(224, 231, 240, 0.4);
+}
+
+.iv-dimension-empty-core {
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    width: 82px;
+    height: 82px;
+
+    border: 1px solid #3d5871;
+    border-radius: 24px;
+
+    background: linear-gradient(145deg,
+            #294761,
+            #071426);
+
+    color: var(--dm-gold);
+
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.15),
+        0 13px 25px rgba(7, 20, 38, 0.2);
+
+    animation: iv-dimension-float 5s ease-in-out infinite;
+}
+
+.iv-dimension-empty-description {
+    max-width: 460px;
+
+    margin-top: 8px;
+
+    color: #52657b;
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* Premium action button */
+
+.iv-dimension-assessment-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    min-height: 44px;
+
+    margin-top: 20px;
+    padding: 12px 18px;
+
+    border: 1px solid #314b66;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg,
+            #203950,
+            #071426);
+
+    color: #f4d99e;
+
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+
+    box-shadow: 0 6px 14px rgba(7, 20, 38, 0.13);
+
+    transition:
+        transform 250ms ease,
+        box-shadow 250ms ease,
+        color 250ms ease;
+}
+
+.iv-dimension-assessment-button:hover {
+    transform: translateY(-3px);
+    color: #fff;
+
+    box-shadow: 0 11px 22px rgba(7, 20, 38, 0.2);
+}
+
+.iv-dimension-assessment-button:active {
+    transform: translateY(1px);
+}
+
+.iv-dimension-assessment-button:focus-visible {
+    outline: 2px solid #a58244;
+    outline-offset: 3px;
+}
+
+.iv-dimension-assessment-button svg {
+    flex-shrink: 0;
+
+    transition: transform 250ms ease;
+}
+
+.iv-dimension-assessment-button:hover svg {
+    transform: translateX(3px);
+}
+
+/* ==========================================
+   Animated Assessment Score Gauge
+   ========================================== */
+
+.iv-dimension-score-panel {
+    position: relative;
+    isolation: isolate;
+
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    align-items: center;
+    gap: 22px;
+
+    min-width: 0;
+    padding: 24px;
+    overflow: hidden;
+
+    border: 1px solid #2d465f;
+    border-radius: 17px;
+
+    background:
+        radial-gradient(circle at 12% 45%,
+            #28435d,
+            transparent 55%),
+        linear-gradient(135deg, #0a1829, #132b42);
+
+    color: #fff;
+
+    box-shadow: 0 12px 23px rgba(7, 20, 38, 0.12);
+}
+
+/* Circular gauge */
+
+.iv-dimension-score-gauge {
+    position: relative;
+    display: grid;
+    place-items: center;
+
+    width: 100%;
+    max-width: 160px;
+    aspect-ratio: 1;
+
+    border-radius: 50%;
+
+    background: radial-gradient(circle,
+            #0b1d30 35%,
+            #213c55 100%);
+
+    box-shadow:
+        inset 0 4px 15px rgba(0, 0, 0, 0.18),
+        0 8px 20px rgba(0, 0, 0, 0.16);
+
+    transition:
+        transform 300ms ease,
+        box-shadow 300ms ease;
+}
+
+.iv-dimension-score-svg {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+}
+
+.iv-dimension-gauge-track {
+    fill: none;
+    stroke: #354c63;
+    stroke-width: 7;
+}
+
+.iv-dimension-gauge-progress {
+    fill: none;
+    stroke: var(--dm-gold);
+    stroke-width: 7;
+    stroke-linecap: round;
+
+    filter: drop-shadow(0 0 4px rgba(223, 184, 111, 0.25));
+
+    animation: iv-dimension-gauge-fill 950ms ease both;
+}
+
+.iv-dimension-gauge-center {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.iv-dimension-gauge-center strong {
+    color: #f4d99e;
+
+    font-size: 40px;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.iv-dimension-gauge-center span {
+    margin-top: 7px;
+
+    color: #b7c5d8;
+    font-size: 14px;
+}
+
+/* Score information */
+
+.iv-dimension-score-content {
+    min-width: 0;
+}
+
+.iv-dimension-score-label {
+    color: #fff;
+
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+/* Existing TargetLine inside dark score panel */
+
+.iv-dimension-score-content .text-neutral-600 {
+    color: #b7c5d8;
+}
+
+.iv-dimension-score-content .text-neutral-900 {
+    color: #f4d99e;
+}
+
+.iv-dimension-score-content a {
+    color: #f4d99e;
+}
+
+/* Idea maturity level */
+
+.iv-dimension-iq-level {
+    margin-top: 10px;
+}
+
+.iv-dimension-iq-level p {
+    color: #f4d99e;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.iv-dimension-iq-level span {
+    display: block;
+
+    margin-top: 4px;
+
+    color: #bcc9da;
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* Idea selector */
+
+.iv-dimension-idea-select {
+    width: auto;
+    max-width: 220px;
+
+    min-height: 36px;
+    padding: 7px 12px;
+
+    border: 1px solid #d3deeb;
+    border-radius: 9px;
+
+    background: #f8fafd;
+    color: #10243b;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition:
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.iv-dimension-idea-select:focus {
+    outline: none;
+    border-color: #c19a55;
+
+    box-shadow: 0 0 0 3px rgba(223, 184, 111, 0.18);
+}
+
+/* 3D hover interaction */
+
+@media (hover: hover) {
+    .iv-dimension-score-panel:hover .iv-dimension-score-gauge {
+        transform: perspective(600px) rotateY(-5deg);
+
+        box-shadow:
+            inset 0 4px 15px rgba(0, 0, 0, 0.18),
+            0 12px 24px rgba(0, 0, 0, 0.24);
+    }
+}
+
+/* Gauge animation */
+
+@keyframes iv-dimension-gauge-fill {
+    from {
+        stroke-dasharray: 0 100;
+    }
+}
+
+/* ==========================================
+   Assessment Responsive Layout
+   ========================================== */
+
+@media (max-width: 1200px) {
+    .iv-dimension-score-panel {
+        grid-template-columns: 130px minmax(0, 1fr);
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .iv-dimension-gauge-center strong {
+        font-size: 34px;
+    }
+}
+
+@media (max-width: 768px) {
+    .iv-dimension-assessment {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .iv-dimension-panel-identity h2 {
+        font-size: 19px;
+    }
+
+    .iv-dimension-empty {
+        padding: 24px 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .iv-dimension-score-panel {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+
+        gap: 18px;
+        padding: 24px 16px;
+
+        text-align: center;
+    }
+
+    .iv-dimension-score-gauge {
+        max-width: 145px;
+    }
+
+    .iv-dimension-score-content {
+        width: 100%;
+    }
+
+    .iv-dimension-idea-select {
+        max-width: 100%;
+    }
+
+    .iv-dimension-assessment-button {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+/* ==========================================
+   InnoValuation — Performance Targets
+   ========================================== */
+
+.iv-dimension-target {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.iv-dimension-target-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    padding: 12px 14px;
+
+    border: 1px solid #3a5066;
+    border-radius: 10px;
+
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.iv-dimension-target-value>span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    color: #becbdb;
+    font-size: 12px;
+}
+
+.iv-dimension-target-value svg {
+    flex-shrink: 0;
+    color: var(--dm-gold);
+}
+
+.iv-dimension-target-value strong {
+    color: #f4d99e;
+    font-size: 22px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.iv-dimension-target-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: #f4d99e;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.iv-dimension-target-link:hover {
+    text-decoration: underline;
+}
+
+/* Performance gap states */
+
+.iv-dimension-gap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 9px 12px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.iv-dimension-gap.is-below {
+    border-color: #786342;
+    background: rgba(223, 184, 111, 0.12);
+    color: #f4d99e;
+}
+
+.iv-dimension-gap.is-above,
+.iv-dimension-gap.is-met {
+    border-color: #34644e;
+    background: rgba(84, 182, 135, 0.12);
+    color: #9ee2bd;
+}
+
+.iv-dimension-gap.is-empty {
+    border-color: #354b61;
+    background: rgba(255, 255, 255, 0.04);
+    color: #b7c5d8;
+}
+
+/* Shared section heading */
+
+.iv-dimension-subheading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 12px;
+    color: var(--dm-ink);
+}
+
+.iv-dimension-subheading svg {
+    flex-shrink: 0;
+    color: #a58244;
+}
+
+.iv-dimension-subheading h3 {
+    font-size: 15px;
+    font-weight: 750;
+}
+
+/* ==========================================
+   Premium Assessment Answers
+   ========================================== */
+
+.iv-dimension-answers {
+    margin-top: 24px;
+}
+
+.iv-dimension-answer-scale {
+    margin-bottom: 13px;
+
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.iv-dimension-answer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    list-style: none;
+    padding: 0;
+}
+
+.iv-dimension-answer-item {
+    display: grid;
+    grid-template-columns: 33px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+
+    padding: 13px;
+
+    border: 1px solid #e0e7f0;
+    border-radius: 11px;
+
+    background: linear-gradient(145deg, #fff, #f7f9fc);
+
+    transition:
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.iv-dimension-answer-number {
+    display: grid;
+    place-items: center;
+
+    width: 33px;
+    height: 33px;
+
+    border: 1px solid #314b66;
+    border-radius: 9px;
+
+    background: linear-gradient(145deg, #25415e, #071426);
+
+    color: #dfb86f;
+
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    box-shadow: 0 4px 8px rgba(7, 20, 38, 0.1);
+}
+
+.iv-dimension-answer-text {
+    color: #334155;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.iv-dimension-answer-score {
+    color: var(--dm-ink);
+    font-size: 17px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.iv-dimension-answer-score small {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.iv-dimension-answer-item:hover {
+    border-color: #d8be8b;
+    box-shadow: 0 5px 13px rgba(16, 36, 59, 0.05);
+}
+
+/* ==========================================
+   Score History
+   ========================================== */
+
+.iv-dimension-trend {
+    margin-top: 24px;
+}
+
+.iv-dimension-trend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.iv-dimension-trend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    min-width: 0;
+    padding: 14px;
+
+    border: 1px solid #e0e7f0;
+    border-radius: 12px;
+
+    background: linear-gradient(145deg, #fff, #f7f9fc);
+
+    animation: iv-dimension-enter 450ms ease both;
+
+    transition:
+        transform 220ms ease,
+        box-shadow 220ms ease,
+        border-color 220ms ease;
+}
+
+.iv-dimension-trend-date {
+    display: flex;
+    align-items: center;
+    flex: 1 1 140px;
+    gap: 10px;
+
+    min-width: 0;
+}
+
+.iv-dimension-trend-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    width: 37px;
+    height: 37px;
+
+    border: 1px solid #304960;
+    border-radius: 10px;
+
+    background: linear-gradient(145deg, #25415e, #071426);
+    color: var(--dm-gold);
+
+    box-shadow: 0 4px 9px rgba(7, 20, 38, 0.12);
+}
+
+.iv-dimension-trend-detail {
+    flex: 1;
+    min-width: 0;
+}
+
+.iv-dimension-trend-link {
+    color: var(--dm-ink);
+
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.iv-dimension-trend-link:hover {
+    color: #916d32;
+    text-decoration: underline;
+}
+
+.iv-dimension-trend-progress {
+    display: block;
+
+    width: 100%;
+    max-width: 140px;
+    height: 5px;
+
+    margin-top: 7px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.iv-dimension-trend-fill {
+    transform-origin: left;
+    animation: iv-dimension-trend-fill 700ms ease both;
+}
+
+.iv-dimension-trend-result {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.iv-dimension-trend-change {
+    padding: 5px 8px;
+
+    border-radius: 7px;
+    background: #edf2f7;
+    font-size: 11px;
+}
+
+.iv-dimension-trend-change.is-up {
+    background: #eaf7ef;
+}
+
+.iv-dimension-trend-change.is-up>span {
+    color: #18734b;
+}
+
+.iv-dimension-trend-change.is-down {
+    background: #fff2e5;
+}
+
+.iv-dimension-trend-change.is-down>span {
+    color: #956125;
+}
+
+.iv-dimension-trend-score {
+    color: var(--dm-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.iv-dimension-trend-score strong {
+    font-size: 19px;
+    font-weight: 750;
+}
+
+.iv-dimension-trend-score>span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.iv-dimension-trend-arrow {
+    color: #a58244;
+}
+
+@media (hover: hover) {
+    .iv-dimension-trend-item:hover {
+        transform: translateY(-2px);
+        border-color: #d8be8b;
+        box-shadow: 0 8px 18px rgba(16, 36, 59, 0.08);
+    }
+}
+
+/* ==========================================
+   Premium AI Advice
+   ========================================== */
+
+.iv-dimension-advice {
+    min-width: 0;
+    padding: 26px;
+
+    border: 1px solid var(--dm-border);
+    border-radius: 22px;
+
+    background: #fff;
+
+    box-shadow: 0 12px 35px rgba(16, 36, 59, 0.06);
+}
+
+.iv-dimension-advice-section {
+    min-width: 0;
+    padding: 20px;
+
+    border: 1px solid #e0e7f0;
+    border-radius: 15px;
+
+    background: linear-gradient(145deg, #fff, #f8fafd);
+
+    animation: iv-dimension-enter 450ms ease both;
+}
+
+.iv-dimension-advice-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin-bottom: 17px;
+
+    color: var(--dm-ink);
+
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.iv-dimension-advice-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    width: 35px;
+    height: 35px;
+
+    border: 1px solid #304960;
+    border-radius: 10px;
+
+    background: linear-gradient(145deg, #25415e, #071426);
+    color: var(--dm-gold);
+
+    box-shadow: 0 4px 9px rgba(7, 20, 38, 0.12);
+}
+
+.iv-dimension-advice-block {
+    padding: 17px;
+
+    border: 1px solid #e0e7f0;
+    border-radius: 12px;
+
+    background: #fff;
+
+    overflow-wrap: anywhere;
+
+    transition:
+        border-color 250ms ease,
+        box-shadow 250ms ease;
+}
+
+.iv-dimension-advice-block:hover {
+    border-color: #d8be8b;
+    box-shadow: 0 5px 15px rgba(16, 36, 59, 0.06);
+}
+
+.iv-dimension-advice-block>div:first-child>p:first-child {
+    color: var(--dm-ink);
+    font-weight: 700;
+}
+
+.iv-dimension-advice-actions {
+    border-color: #eadfc9;
+
+    background: linear-gradient(135deg,
+            #fffcf5,
+            #faf5eb);
+}
+
+/* AI request button */
+
+.iv-dimension-advice-request {
+    min-height: 40px;
+    padding: 0 16px;
+
+    border: 1px solid #d0ad6b;
+    border-radius: 10px;
+
+    background: linear-gradient(135deg,
+            #f4d99e,
+            #dfb86f);
+
+    color: #10243b;
+
+    font-size: 12px;
+    font-weight: 750;
+
+    box-shadow: 0 5px 12px rgba(170, 128, 57, 0.15);
+
+    transition:
+        transform 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.iv-dimension-advice-request:not(:disabled):hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 9px 20px rgba(170, 128, 57, 0.25);
+}
+
+.iv-dimension-advice-request:disabled {
+    border-color: #dce3ec;
+    background: #e7ecf2;
+    color: #64748b;
+    box-shadow: none;
+}
+
+.iv-dimension-advice-request:focus-visible,
+.iv-dimension-trend-link:focus-visible,
+.iv-dimension-target-link:focus-visible {
+    outline: 2px solid #a58244;
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+/* Score history animation */
+
+@keyframes iv-dimension-trend-fill {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+/* Responsive refinement */
+
+@media (max-width: 768px) {
+    .iv-dimension-advice {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .iv-dimension-advice-section {
+        padding: 15px;
+    }
+
+    .iv-dimension-advice-block {
+        padding: 13px;
+    }
+
+    .iv-dimension-answer-item {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .iv-dimension-trend-item {
+        padding: 12px;
+    }
+}
