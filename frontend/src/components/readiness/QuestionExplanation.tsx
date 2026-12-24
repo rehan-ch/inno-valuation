@@ -98,7 +98,7 @@ export function QuestionExplanation({
           id={panelId}
           className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-sm"
         >
-          {state.kind === "loading" && <Loading>Writing a plain explanation...</Loading>}
+          {state.kind === "loading" && <Loading variant="inline">Writing a plain explanation...</Loading>}
           {state.kind === "failed" && (
             <div className="space-y-2">
               <Alert tone="error">{state.message}</Alert>

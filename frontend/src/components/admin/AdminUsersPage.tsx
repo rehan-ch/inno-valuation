@@ -104,7 +104,7 @@ export function AdminUsersPage() {
         </div>
       )}
       <div className="mt-4">
-        {state.kind === "loading" && <Loading>Loading accounts...</Loading>}
+        {state.kind === "loading" && <Loading variant="inline">Loading accounts...</Loading>}
         {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
         {state.kind === "ready" && state.data.users.length === 0 && (
           <EmptyState title={q ? "No account matches" : "No accounts yet"} />

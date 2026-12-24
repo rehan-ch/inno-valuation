@@ -117,7 +117,7 @@ export function VerifyEmail() {
   }
 
   if (state.kind === "checking") {
-    return <Loading>Confirming your email...</Loading>;
+    return <Loading variant="inline">Confirming your email...</Loading>;
   }
 
   if (state.kind === "done") {

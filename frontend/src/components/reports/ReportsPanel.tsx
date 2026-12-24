@@ -67,7 +67,7 @@ export function ReportsPanel({ reportRef }: { reportRef: ReportRef }) {
         {arrived ? "The PDF report is ready to download." : ""}
       </p>
       <div className="mt-4 space-y-3">
-        {state.kind === "loading" && <Loading>Loading the reports...</Loading>}
+        {state.kind === "loading" && <Loading variant="inline">Loading the reports...</Loading>}
         {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
         {state.kind === "ready" && (
           <ReportsBody
@@ -129,7 +129,7 @@ function ReportsBody({
               Check again
             </Button>
           ) : (
-            <Loading>Preparing the PDF...</Loading>
+            <Loading variant="inline">Preparing the PDF...</Loading>
           )}
         </div>
       )}
