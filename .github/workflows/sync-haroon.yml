@@ -3,13 +3,13 @@
 #
 # - Our main moved on and his main holds nothing new: our main, without the personal
 #   paths, goes onto his main as one commit authored by Haroon Khan.
-# - His main has something new: a pull request here brings it in as one commit by him,
+# - His main has something new: a pull request here brings it in as one commit under our name,
 #   and nothing goes to his main until that pull request is merged.
 #
 # Needs the secret HAROON_DEPLOY_KEY: the private half of a deploy key with write access
 # on his repository. Pull requests need "Allow GitHub Actions to create and approve pull
 # requests" in Settings > Actions > General.
-name: Sync with Haroon's repository
+name: Sync
 
 on:
   push:
@@ -34,7 +34,7 @@ concurrency:
 
 env:
   HAROON_REPO: haroonkhandev/InnoValuation
-  SYNC_BRANCH: sync/from-haroon
+  SYNC_BRANCH: sync/incoming
 
 jobs:
   sync:
@@ -122,7 +122,7 @@ jobs:
             --json number,state,headRefOid \
             --jq ".[] | select(.state != \"OPEN\" and .headRefOid == \"$COMMIT\") | .number" | head -n1)"
           if [ -n "$done" ]; then
-            echo "::error::Pull request #$done with Haroon's changes was closed or squash-merged, so our main does not hold his commit. Merge his changes with a merge commit, or sync by hand."
+            echo "::error::Pull request #$done was closed or squash-merged, so our main does not hold its commit. Merge the changes with a merge commit, or sync by hand."
             exit 1
           fi
           printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
