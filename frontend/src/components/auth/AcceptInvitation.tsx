@@ -69,7 +69,7 @@ export function AcceptInvitation() {
   }
 
   if (state.kind === "checking") {
-    return <Loading>Checking the invitation...</Loading>;
+    return <Loading variant="inline">Checking the invitation...</Loading>;
   }
 
   if (state.kind === "no_token" || state.kind === "failed") {

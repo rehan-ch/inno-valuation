@@ -9,6 +9,7 @@ import { ADVICE_PARTS, type AdviceRef } from "@/lib/api/advice";
 
 import { OUTDATED_TEXT, ProposedByAi, RecommendationBody, Sentences, StillWorking } from "./parts";
 import { useAdvice } from "./useAdvice";
+import { Sparkles } from "lucide-react";
 
 /** The AI's advice about one dimension of one result, for the dimension page: what its
  * score means, and, when the dimension is a priority or has a target above its score, the
@@ -27,14 +28,20 @@ export function DimensionAdvice({
   const { state, ask, asking, askError, stalled, arrived, checkAgain } = useAdvice(adviceRef);
 
   return (
-    <section aria-label={heading} className="border-t border-neutral-200 pt-4 first:border-t-0 first:pt-0">
-      <h3 className="text-sm font-semibold text-neutral-900">{heading}</h3>
+    <section aria-label={heading} className="iv-dimension-advice-section">
+      <h3 className="iv-dimension-advice-heading">
+        <span className="iv-dimension-advice-icon">
+          <Sparkles size={18} aria-hidden="true" />
+        </span>
+
+        {heading}
+      </h3>
       {/* Tells a screen reader that the advice it was waiting for is now on the page. */}
       <p role="status" aria-live="polite" className="sr-only">
         {arrived ? "The AI has finished. Its advice is on the page." : ""}
       </p>
       <div className="mt-2 space-y-3">
-        {state.kind === "loading" && <Loading>Loading the advice...</Loading>}
+        {state.kind === "loading" && <Loading variant="inline">Loading the advice...</Loading>}
         {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
         {askError && <Alert tone="error">{askError}</Alert>}
         {state.kind === "ready" &&
@@ -64,7 +71,7 @@ export function DimensionAdvice({
             }
             return (
               <>
-                {pending && !stalled && <Loading>The AI is writing its advice...</Loading>}
+                {pending && !stalled && <Loading variant="inline">The AI is writing its advice...</Loading>}
                 {pending && stalled && <StillWorking onCheckAgain={checkAgain} />}
                 {!asked &&
                   (advice.can_request ? (
@@ -72,7 +79,14 @@ export function DimensionAdvice({
                       <p className="text-sm text-neutral-600">
                         No advice has been asked for on this result yet. It takes about a minute.
                       </p>
-                      <Button variant="secondary" size="sm" busy={asking} onClick={() => void ask({})}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        busy={asking}
+                        className="iv-dimension-advice-request"
+                        onClick={() => void ask({})}
+                      >
+                        <Sparkles size={16} aria-hidden="true" />
                         Get AI advice
                       </Button>
                     </>
@@ -108,7 +122,7 @@ export function DimensionAdvice({
                       </Alert>
                     )}
                     {meaning && (
-                      <div className="space-y-1.5">
+                      <div className="iv-dimension-advice-block space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-xs font-medium text-neutral-500">What the result means here</p>
                           <ProposedByAi sample={advice.interpretation.sample} />
@@ -129,7 +143,7 @@ export function DimensionAdvice({
                       </div>
                     )}
                     {actions && (
-                      <div>
+                      <div className="iv-dimension-advice-block iv-dimension-advice-actions">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-xs font-medium text-neutral-500">Actions to close the gap</p>
                           <ProposedByAi sample={advice.gap_actions.sample} />
@@ -140,7 +154,12 @@ export function DimensionAdvice({
                       </div>
                     )}
                     {recommendation && (
-                      <RecommendationBody item={recommendation} sample={advice.recommendations.sample} />
+                      <div className="iv-dimension-advice-block">
+                        <RecommendationBody
+                          item={recommendation}
+                          sample={advice.recommendations.sample}
+                        />
+                      </div>
                     )}
                     {suggestion && (
                       <p className="text-sm text-neutral-700">

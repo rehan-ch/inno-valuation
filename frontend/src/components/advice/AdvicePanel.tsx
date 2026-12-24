@@ -39,7 +39,7 @@ export function AdvicePanel({ adviceRef }: { adviceRef: AdviceRef }) {
         {arrived ? "The AI has finished. Its advice is on the page." : ""}
       </p>
       <div className="mt-4">
-        {state.kind === "loading" && <Loading>Loading the advice...</Loading>}
+        {state.kind === "loading" && <Loading variant="inline">Loading the advice...</Loading>}
         {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
         {state.kind === "ready" && (
           <AdviceBody

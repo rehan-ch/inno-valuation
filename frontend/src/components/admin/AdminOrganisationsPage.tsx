@@ -83,7 +83,7 @@ export function AdminOrganisationsPage() {
         </div>
       )}
       <div className="mt-4">
-        {state.kind === "loading" && <Loading>Loading organisations...</Loading>}
+        {state.kind === "loading" && <Loading variant="inline">Loading organisations...</Loading>}
         {state.kind === "error" && <Alert tone="error">{state.message}</Alert>}
         {state.kind === "ready" && state.data.organisations.length === 0 && (
           <EmptyState title="No organisation matches" />
