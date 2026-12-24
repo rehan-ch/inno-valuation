@@ -15,7 +15,7 @@ How it decides
   commits, C. The newest anchor says how far the two repositories agree.
 - X is Haroon's tip: everything he has is already in our main. If our main has moved on,
   the copy of our main is built on top of his tip ("push").
-- X is older: Haroon has changes we do not have. One commit H, authored by him, is built
+- X is older: Haroon has changes we do not have. One commit H, under our own name, is built
   on C so that its copy equals his tip, for a pull request here ("pr"). Nothing goes to
   his main until H is merged into ours, so his work is never overwritten. Once merged, H
   is the new anchor and the next run copies our main to his again.
@@ -33,7 +33,10 @@ from collections.abc import Iterable
 
 HAROON_NAME = "Haroon Khan"
 HAROON_EMAIL = "haroonkhandev1@gmail.com"
-SYNC_SUBJECT = "chore(sync): bring in Haroon's main up to "
+# Commits on our side carry our name, and their messages and pull requests name nobody.
+OUR_NAME = "Muhammad Rehan"
+OUR_EMAIL = "rehanch642@gmail.com"
+SYNC_SUBJECT = "chore(sync): bring in the latest changes up to "
 
 # docs/ is personal apart from the files the code and tests load, and apart from any file
 # Haroon's main holds (docs/demo.md went to him early; whatever he adds stays his).
@@ -187,13 +190,15 @@ def leaks(new_tree: str, their_tree: str) -> list[str]:
     return found
 
 
-def commit(tree: str, parent: str, message: str, date: str | None = None) -> str:
+def commit(
+    tree: str, parent: str, message: str, name: str, email: str, date: str | None = None
+) -> str:
     env = {
         **os.environ,
-        "GIT_AUTHOR_NAME": HAROON_NAME,
-        "GIT_AUTHOR_EMAIL": HAROON_EMAIL,
-        "GIT_COMMITTER_NAME": HAROON_NAME,
-        "GIT_COMMITTER_EMAIL": HAROON_EMAIL,
+        "GIT_AUTHOR_NAME": name,
+        "GIT_AUTHOR_EMAIL": email,
+        "GIT_COMMITTER_NAME": name,
+        "GIT_COMMITTER_EMAIL": email,
     }
     if date:
         env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = date
@@ -252,30 +257,20 @@ def copy_message(anchor: str, ours: str, trees: Trees) -> str:
 
 def sync_message(anchor: str, tip: str) -> tuple[str, str, str]:
     """Message of H, and the title and body of its pull request."""
-    his = (
-        git(
-            "log", "--no-merges", "--reverse", "--format=- %h %s (%an, %as)", f"{anchor}..{tip}"
-        ).strip()
+    changes = (
+        git("log", "--no-merges", "--reverse", "--format=- %s (%as)", f"{anchor}..{tip}").strip()
         or "- (merge commits only)"
     )
-    message = f"{SYNC_SUBJECT}{tip[:12]}\n\nHis commits since {anchor[:12]}:\n{his}\n"
-    title = f"chore(sync): Haroon's changes up to {tip[:7]}"
-    body = f"""Haroon's repository has changes that are not here yet. This brings them in as one
-commit authored by him, on top of the last commit both repositories agree on.
-
-Until this is merged, the bridge copies nothing to his main, so his work is never overwritten.
-
-His commits since `{anchor[:12]}`:
-{his}
+    message = f"{SYNC_SUBJECT}{tip[:12]}\n\n{changes}\n"
+    title = f"chore(sync): latest changes up to {tip[:7]}"
+    body = f"""Brings in the latest changes as one commit:
+{changes}
 
 Before merging
-- Review his changes: behaviour, tests, accessibility, the method's rules.
-- Merge with **Create a merge commit**, not squash or rebase: the bridge recognises his
-  changes by this commit.
-- Fix what needs fixing after the merge, on a new branch. Fixes pushed to this branch are
-  kept, but if Haroon pushes again before the merge the bridge stops until this is merged.
-- CI on this branch starts through a manual run (a pull request opened by Actions starts
-  none); its checks show on the commit.
+- Review the changes: behaviour, tests, accessibility, the method's rules.
+- Merge with **Create a merge commit**, not squash or rebase.
+- Fix what needs fixing after the merge, on a new branch.
+- CI on this branch starts through a manual run; its checks show on the commit.
 """
     return message, title, body
 
@@ -300,7 +295,7 @@ def plan(ours_ref: str, theirs_ref: str, branch_ref: str | None) -> dict[str, st
             message = copy_message(base, ours, trees)
             result.update(
                 action="push",
-                commit=commit(new_tree, tip, message),
+                commit=commit(new_tree, tip, message, HAROON_NAME, HAROON_EMAIL),
                 reason="Our main has changes Haroon's main does not hold yet.",
                 title=message.split("\n", 1)[0],
             )
@@ -316,7 +311,7 @@ def plan(ours_ref: str, theirs_ref: str, branch_ref: str | None) -> dict[str, st
         date = git("log", "-1", "--format=%cI", tip).strip()
         result.update(
             action="pr",
-            commit=commit(h_tree, base, message, date),
+            commit=commit(h_tree, base, message, OUR_NAME, OUR_EMAIL, date),
             title=title,
             body=body,
             reason="Haroon's main has changes our main does not hold yet.",
