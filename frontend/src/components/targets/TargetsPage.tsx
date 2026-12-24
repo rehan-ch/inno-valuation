@@ -449,6 +449,9 @@ function ScaleForm({
 
 const dirty = changedCount > 0;
   const current = new Map(compass?.segments.map((s) => [s.key, s]) ?? []);
+  const lastChanged = scale.set_at
+    ? `Last changed ${formatDateTime(scale.set_at)}${scale.set_by_name ? ` by ${scale.set_by_name}` : ""}.`
+    : "No targets set yet.";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -673,80 +676,68 @@ const dirty = changedCount > 0;
           </div>
         )}
 
-        {/* Existing save functionality */}
+        {/* Save controls, or only the last change for people who cannot edit */}
 
-        {/* Premium save controls */}
+        {canChange ? (
+          <div className="iv-targets-save-panel">
+            <div className="iv-targets-save-top">
+              <div className="iv-targets-save-heading">
+                <div className="iv-targets-save-icon">
+                  <Save size={23} aria-hidden="true" />
+                </div>
 
-        <div className="iv-targets-save-panel">
-          <div className="iv-targets-save-top">
-            <div className="iv-targets-save-heading">
-              <div className="iv-targets-save-icon">
-                <Save size={23} aria-hidden="true" />
+                <div>
+                  <h3>Target changes</h3>
+
+                  <p aria-live="polite">
+                    {busy
+                      ? "Saving your targets..."
+                      : dirty
+                        ? `${changedCount} unsaved ${
+                            changedCount === 1 ? "change" : "changes"
+                          }`
+                        : "No unsaved changes"}
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <h3>Target changes</h3>
+              <span
+                className={`iv-targets-save-status ${
+                  busy
+                    ? "is-saving"
+                    : invalid
+                      ? "is-invalid"
+                      : dirty
+                        ? "is-unsaved"
+                        : "is-current"
+                }`}
+              >
+                <span className="iv-targets-status-dot" />
 
-                <p aria-live="polite">
-                  {busy
-                    ? "Saving your targets..."
+                {busy
+                  ? "Saving"
+                  : invalid
+                    ? "Review inputs"
                     : dirty
-                      ? `${changedCount} unsaved ${
-                          changedCount === 1 ? "change" : "changes"
-                        }`
-                      : "No unsaved changes"}
-                </p>
-              </div>
+                      ? "Unsaved"
+                      : "Up to date"}
+              </span>
             </div>
 
-            <span
-              className={`iv-targets-save-status ${
-                busy
-                  ? "is-saving"
-                  : invalid
-                    ? "is-invalid"
-                    : dirty
-                      ? "is-unsaved"
-                      : "is-current"
-              }`}
-            >
-              <span className="iv-targets-status-dot" />
+            <div className="iv-targets-save-bottom">
+              <div className="iv-targets-save-description">
+                <p>
+                  <Clock3 size={14} aria-hidden="true" />
 
-              {busy
-                ? "Saving"
-                : invalid
-                  ? "Review inputs"
-                  : dirty
-                    ? "Unsaved"
-                    : "Up to date"}
-            </span>
-          </div>
+                  <span>{lastChanged}</span>
+                </p>
 
-          <div className="iv-targets-save-bottom">
-            <div className="iv-targets-save-description">
-              <p>
-                <Clock3 size={14} aria-hidden="true" />
-
-                <span>
-                  {scale.set_at
-                    ? `Last changed ${formatDateTime(scale.set_at)}${
-                        scale.set_by_name
-                          ? ` by ${scale.set_by_name}`
-                          : ""
-                      }.`
-                    : "No targets set yet."}
-                </span>
-              </p>
-
-              {canChange && (
                 <small>
                   Leave a target empty to remove it. Performance gaps
                   update when you save.
                 </small>
-              )}
-            </div>
+              </div>
 
-            {canChange && (
               <div className="iv-targets-save-actions">
                 {dirty && (
                   <Button
@@ -780,9 +771,15 @@ const dirty = changedCount > 0;
                   {busy ? "Saving targets..." : "Save targets"}
                 </Button>
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="iv-targets-assessment-note">
+            <Clock3 size={16} aria-hidden="true" />
+
+            <span>{lastChanged}</span>
+          </div>
+        )}
       </form>
     </Card>
   );
