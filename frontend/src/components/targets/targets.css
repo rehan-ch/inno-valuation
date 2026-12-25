@@ -385,6 +385,7 @@
 
 .iv-targets-table {
     min-width: 0;
+    container-type: inline-size;
 }
 
 .iv-targets-table>div {
@@ -785,6 +786,57 @@
 
     .iv-targets-dimension-name {
         font-size: 13px;
+    }
+}
+
+/* A narrow card, such as two side by side on a laptop: a tighter table, so that every
+   column fits without scrolling sideways. */
+
+@container (max-width: 640px) {
+    .iv-targets-table table {
+        min-width: 460px;
+    }
+
+    .iv-targets-table th {
+        padding: 13px 8px;
+        font-size: 10px;
+        letter-spacing: 0.03em;
+    }
+
+    .iv-targets-table td {
+        padding: 12px 8px;
+    }
+
+    .iv-targets-table th:first-child,
+    .iv-targets-table td:first-child {
+        padding-left: 12px;
+    }
+
+    .iv-targets-dimension {
+        gap: 9px;
+    }
+
+    .iv-targets-dimension-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+    }
+
+    .iv-targets-dimension-name {
+        font-size: 13px;
+    }
+
+    .iv-targets-dimension-arrow {
+        display: none;
+    }
+
+    .iv-targets-input {
+        width: 64px;
+    }
+
+    .iv-targets-gap {
+        gap: 4px;
+        padding: 6px 7px;
     }
 }
 

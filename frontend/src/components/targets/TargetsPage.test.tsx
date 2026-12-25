@@ -43,7 +43,7 @@ describe("describeTargets", () => {
 });
 
 function form(title: string): HTMLElement {
-  return screen.getByRole("heading", { name: title }).closest("section") as HTMLElement;
+  return screen.getByRole("heading", { name: title, level: 2 }).closest("section") as HTMLElement;
 }
 
 describe("TargetsPage", () => {
@@ -117,6 +117,10 @@ describe("TargetsPage", () => {
     expect(await screen.findByText("Owners and admins set the targets. You can see them here.")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save targets" })).not.toBeInTheDocument();
+    // Nor the save panel around it: its status means nothing to someone who cannot edit.
+    expect(screen.queryByText("Target changes", { selector: "h3" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Up to date")).not.toBeInTheDocument();
+    expect(within(form("Readiness targets")).getByText(/^(Last changed|No targets set yet)/)).toBeInTheDocument();
     const history = within(form("Earlier targets"));
     expect(history.getByText("Customer Journey 22")).toBeInTheDocument();
     expect(history.getByText("Someone who has left")).toBeInTheDocument();
