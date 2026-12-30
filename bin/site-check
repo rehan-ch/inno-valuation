@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Is the live site up, still locked down, and is its certificate being renewed? (P8.05)
+# Run on a schedule from outside the server by .github/workflows/site-check.yml, and by
+# hand:
+#
+#   bin/site-check https://app.example.com [www.example.com old.example.com]
+#
+# The names after the address are the ones that only send visitors on to it (the server's
+# SITE_REDIRECT_DOMAINS). It does two things:
+#
+# 1. bin/smoke-test against the address. A failure counts only when a second try, a
+#    minute later, fails too: one lost connection must not wake anybody.
+# 2. The certificate of every name must be good for at least CERT_MIN_DAYS more days
+#    (default 10). The proxy renews a certificate well before that, so fewer days left
+#    means the renewal has been failing, while there is still time to find out why.
+#
+# It signs in nowhere and changes nothing. SITE_CHECK_RETRY_SECONDS sets the wait before
+# the second try (default 60).
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+
+base="${1:-}"
+case "$base" in
+  https://*) base="${base%/}" ;;
+  *) echo "usage: bin/site-check https://app.example.com [other names]" >&2; exit 2 ;;
+esac
+shift
+host="${base#https://}"
+others="$*"
+min_days="${CERT_MIN_DAYS:-10}"
+wait_seconds="${SITE_CHECK_RETRY_SECONDS:-60}"
+
+failed=0
+
+smoke() { SMOKE_REDIRECT_FROM="$others" "$REPO/bin/smoke-test" "$base"; }
+if ! smoke; then
+  echo
+  echo "The smoke test failed. Trying once more in $wait_seconds seconds."
+  sleep "$wait_seconds"
+  smoke || failed=1
+fi
+
+echo
+for name in $host $others; do
+  # "notAfter=Mar 20 12:00:00 2027 GMT"
+  end="$( (openssl s_client -connect "$name:443" -servername "$name" </dev/null 2>/dev/null \
+    | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2) || true)"
+  if [ -z "$end" ]; then
+    printf 'FAIL  %s: no certificate could be read\n' "$name"
+    failed=1
+    continue
+  fi
+  days=$(( ($(date -u -d "$end" +%s) - $(date -u +%s)) / 86400 ))
+  if [ "$days" -ge "$min_days" ]; then
+    printf 'ok    %s: the certificate is good for %s more days\n' "$name" "$days"
+  else
+    printf 'FAIL  %s: the certificate ends in %s days (%s); it should have been renewed by now\n' "$name" "$days" "$end"
+    failed=1
+  fi
+done
+
+echo
+[ "$failed" = 0 ] && echo "site check passed: $base" || { echo "site check FAILED: $base" >&2; exit 1; }
