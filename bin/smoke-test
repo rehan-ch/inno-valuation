@@ -38,6 +38,12 @@ case "$body" in
   *) bad "API health: ${body:-no answer}" ;;
 esac
 
+# The address a monitor outside the server watches: its status alone says whether the API
+# has its database and its queue.
+code="$(status "$base/api/v1/health/ready")"
+[ "$code" = 200 ] && ok "API is ready: its database and its queue answer ($base/api/v1/health/ready)" \
+  || bad "API ready: HTTP $code (expected 200)"
+
 code="$(status "$base/")"
 [ "$code" = 200 ] && ok "front page loads" || bad "front page: HTTP $code"
 

@@ -5411,6 +5411,20 @@
         "title": "ReadinessStatus",
         "type": "string"
       },
+      "ReadyOut": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ReadyOut",
+        "type": "object"
+      },
       "RecommendationOut": {
         "properties": {
           "fixed_text": {
@@ -7908,6 +7922,28 @@
           }
         },
         "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "description": "For a monitor outside the server, which reads the status and nothing else: 200 when\nthe database and the queue both answer, 503 when either does not.\n\n``/health`` above answers 200 whenever the API process runs, and says in its body how\nthe database is; the container's own health check uses it, so that a database that is\naway for a moment does not mark the API as broken. This route is the one to watch.\nIt does not ask the background worker: waiting for a worker's answer takes a second\nof every request, and anyone can call this route.",
+        "operationId": "ready_api_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready",
         "tags": [
           "health"
         ]

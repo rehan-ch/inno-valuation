@@ -7,3 +7,7 @@ class HealthOut(BaseModel):
     status: Literal["ok"]
     database: Literal["ok", "error"]
     version: str
+
+
+class ReadyOut(BaseModel):
+    status: Literal["ok"]

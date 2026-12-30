@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
-import redis
 from kombu.exceptions import OperationalError as BrokerError
 from sqlalchemy import ColumnElement, String, cast, func, or_, select
 from sqlalchemy.orm import Session
@@ -27,6 +26,7 @@ from app.ai.config import get_ai_config
 from app.ai.prompting import prompt_version
 from app.ai.touchpoints import SPECS
 from app.core.errors import AppError
+from app.core.redis_check import redis_answers
 from app.core.settings import get_settings
 from app.models import (
     AiRun,
@@ -330,16 +330,9 @@ class Check:
 
 
 def _redis_check() -> Check:
-    try:
-        client = redis.Redis.from_url(
-            get_settings().redis_url,
-            socket_timeout=HEALTH_TIMEOUT_SECONDS,
-            socket_connect_timeout=HEALTH_TIMEOUT_SECONDS,
-        )
-        client.ping()
-    except redis.RedisError:
-        return Check("Queue (Redis)", ok=False, detail="Not reachable.")
-    return Check("Queue (Redis)", ok=True, detail="Reachable.")
+    if redis_answers(get_settings().redis_url, HEALTH_TIMEOUT_SECONDS):
+        return Check("Queue (Redis)", ok=True, detail="Reachable.")
+    return Check("Queue (Redis)", ok=False, detail="Not reachable.")
 
 
 def _worker_check() -> Check:
