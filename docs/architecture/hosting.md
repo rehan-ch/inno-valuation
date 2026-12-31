@@ -68,7 +68,7 @@ It builds both images from the commit that is checked out (the tag is the commit
 3. replaces the API, the worker and the website and waits until each answers its health check;
 4. keeps the images of this release and the one before it, and removes older ones.
 
-Then `bin/smoke-test` runs against the live address: the website and the API answer on the one address, plain http goes to https, the API docs are not served, the security headers are on, and the API allows no other site's origin. It signs in nowhere and changes nothing. Run it by hand at any time: `bin/smoke-test https://<the address>`.
+Then `bin/smoke-test` runs against the live address: the website and the API answer on the one address, the API reaches its database and its queue, plain http goes to https, the API docs are not served, the security headers are on, and the API allows no other site's origin. It signs in nowhere and changes nothing. Run it by hand at any time: `bin/smoke-test https://<the address>`.
 
 A release replaces the containers one after another, so the site is away for some seconds. Deploying a release that changes `SECRET_KEY` signs everyone out.
 
@@ -123,6 +123,44 @@ On the server, `dc` below stands for `sudo /srv/innovaluation/deploy/server/dc`,
 
 The app's own logs name records by id and never carry a client's text (`log_privacy.py`); the proxy's access log leaves out cookies and the request token.
 
+## Watching the site from outside
+
+Two addresses say whether the site works. Each answers without signing in, and its status alone is the answer, so any monitor can read it:
+
+| Address | 200 means | When it is not 200 |
+|---|---|---|
+| `https://innovaluation.enterprises/` | The proxy and the website answer. | The server, the proxy or the website is away. |
+| `https://innovaluation.enterprises/api/v1/health/ready` | The proxy and the API answer, and the API reaches its database and its queue (Redis). | 503 says in its message which of the two did not answer; anything else means the server, the proxy or the API is away. |
+
+`/api/v1/health` is not the one to watch: it answers 200 whenever the API process runs, also with the database away (its body says `"database":"error"`). The API container's own health check uses it, so that a database away for a moment does not mark the API as broken. Neither address asks the background worker; Docker restarts a worker that stops, and the admin panel's health page shows whether one answers.
+
+### The scheduled check
+
+GitHub runs `bin/site-check` against the live address (`.github/workflows/site-check.yml`). It does two things:
+
+1. The smoke test, `bin/smoke-test`: both addresses above, the security headers, the redirects from `www` and `app`, the API docs not served. A failure counts only when a second try a minute later fails too.
+2. The certificate of each of the three names must be good for at least 10 more days. The proxy renews a certificate about a month before it ends, so fewer than 10 days left means the renewal has been failing, with time left to find out why.
+
+When it fails, GitHub emails the person who last changed the schedule in the workflow file (their GitHub notification settings must keep "failed workflows" on), and the run under the repository's Actions tab shows which check failed. By hand: "Run workflow" on that tab, or
+
+```bash
+bin/site-check https://innovaluation.enterprises www.innovaluation.enterprises app.innovaluation.enterprises
+```
+
+What it cannot do is notice a short outage. The workflow asks for a run every 30 minutes, but GitHub starts scheduled runs when it has room: the hourly job of this repository ran about every 6 hours between 2026-12-19 and 2026-12-30 (40 runs; the longest gap was 11.8 hours). So this check finds a site that has been away for hours, a setting that came undone and a certificate that is not being renewed. GitHub also switches schedules off in a repository that has had no commit for 60 days (it sends an email first); they are switched on again on the Actions tab.
+
+### A check every few minutes
+
+Not there yet. It needs an account at an uptime service, which asks both addresses in the table above every few minutes from several places and emails when one stops answering 200. Set it to alert after two failed tries in a row, and to whoever should be told. Nothing in the app has to change for it.
+
+### When a check says the site is down
+
+1. `bin/smoke-test https://innovaluation.enterprises` from your own machine says which part fails.
+2. On the server, `dc ps` shows which service is not healthy and `dc logs --tail 100 <service>` what it said last (see "Looking at the running app").
+3. If the server does not answer at all, not even over SSH, look at it in the AWS console. SSH is open to one address only (see "The server as it is").
+4. If it began right after a release: `bin/release --rollback` (see "Going back").
+5. A certificate that is not renewed: `dc logs proxy` says why. The usual cause is a DNS record that no longer points at the server.
+
 ## Trying all of this on a developer's machine
 
 ```bash
@@ -156,6 +194,7 @@ Made by hand in the AWS console on 2026-12-17 and first released on 2026-12-18: 
 ## Not there yet
 
 - A separate staging server: there is none on this budget. The live server before it is announced is the staging, and `deploy/trial` is the rehearsal.
-- Monitoring from outside: nothing checks the site's address and tells someone when it stops answering, and no error tracker collects the API's errors. Docker restarts a container that stops.
+- A check from outside every few minutes: the scheduled check runs a few times a day (see "Watching the site from outside"), so a short outage goes unnoticed until an uptime service is set up.
+- An error tracker: nothing collects the API's errors. They are in the server's logs only.
 - Releases are run from a developer's machine, not by GitHub on its own.
 - The AI needs `ANTHROPIC_API_KEY`; until it is set everything that needs the AI stays hidden.

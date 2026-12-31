@@ -33,6 +33,8 @@ One backend image, three commands:
 
 The website image runs `node server.js` on `$PORT` (3000); its health check is `GET /health`.
 
+`GET /api/v1/health` answers 200 whenever the API process runs. To ask from outside whether the API has its database and its queue, use `GET /api/v1/health/ready` (503 when either is away); see `hosting.md`, "Watching the site from outside".
+
 Both images run as a non-root user. Deployed, the backend writes report files to the S3 bucket named by `FILE_STORAGE_BUCKET` and nothing to its own disk; without a bucket (local work only) it writes to `/srv/files` (`FILE_STORAGE_DIR`).
 
 ## Settings the host provides

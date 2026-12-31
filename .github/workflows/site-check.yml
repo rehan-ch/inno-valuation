@@ -1,0 +1,43 @@
+# Is the live site up, still locked down, and is its certificate being renewed?
+# Asked from outside the server: GitHub runs bin/site-check against the live address.
+# What it checks and what to do when it fails: docs/architecture/hosting.md, "Watching
+# the site from outside".
+#
+# When it fails, GitHub emails the person who last changed the schedule below (their
+# notification settings must keep "failed workflows" on), and the run's page shows which
+# check failed.
+#
+# GitHub starts scheduled runs when it has room: on this repository an hourly job really
+# runs about every 6 hours. So this is the slow, thorough check, a few times a day. It
+# does not replace a monitor that asks every few minutes.
+name: Site check
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+
+env:
+  SITE: https://innovaluation.enterprises
+  # The names that only send visitors on to the site (the server's SITE_REDIRECT_DOMAINS).
+  SITE_REDIRECT_FROM: www.innovaluation.enterprises app.innovaluation.enterprises
+
+jobs:
+  check:
+    # Only the repository that releases to the server watches it.
+    if: github.repository == 'rehan-ch/inno-valuation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test and certificates
+        run: |
+          # shellcheck disable=SC2086
+          bin/site-check "$SITE" $SITE_REDIRECT_FROM

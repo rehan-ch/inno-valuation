@@ -498,6 +498,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready
+         * @description For a monitor outside the server, which reads the status and nothing else: 200 when
+         *     the database and the queue both answer, 503 when either does not.
+         *
+         *     ``/health`` above answers 200 whenever the API process runs, and says in its body how
+         *     the database is; the container's own health check uses it, so that a database that is
+         *     away for a moment does not mark the API as broken. This route is the one to watch.
+         *     It does not ask the background worker: waiting for a worker's answer takes a second
+         *     of every request, and anyone can call this route.
+         */
+        get: operations["ready_api_v1_health_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/history/ideas/{idea_id}": {
         parameters: {
             query?: never;
@@ -3278,6 +3305,14 @@ export interface components {
          * @enum {string}
          */
         ReadinessStatus: "draft" | "collecting" | "consensus" | "final";
+        /** ReadyOut */
+        ReadyOut: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+        };
         /** RecommendationOut */
         RecommendationOut: {
             /** Fixed Text */
@@ -4520,6 +4555,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    ready_api_v1_health_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyOut"];
                 };
             };
         };

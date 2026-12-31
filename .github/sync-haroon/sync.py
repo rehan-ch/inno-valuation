@@ -47,7 +47,7 @@ KEEP_DOCS = {
 }
 PERSONAL = re.compile(
     r"^(\.claude/|\.personal/|planning/|ask-amy/|files3/|reference/|\.github/sync-haroon/"
-    r"|\.github/workflows/sync-haroon\.yml$)|(^|/)(CLAUDE|AGENTS)\.md$"
+    r"|\.github/workflows/(sync-haroon|site-check)\.yml$)|(^|/)(CLAUDE|AGENTS)\.md$"
 )
 # Mentions that must never reach Haroon's repository. AI model names are allowed.
 LEAK = re.compile(rb"claude(?!-(sonnet|opus|haiku|fable)-\d)|rehan|ninja", re.IGNORECASE)
